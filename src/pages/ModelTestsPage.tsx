@@ -298,9 +298,10 @@ export function ModelTestsPage() {
   return (
     <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-900 pb-20 transition-colors">
       <SEO
-        title="এসএসসি 2025/2026 টেস্ট পেপার ও সুপার সাজেশন PDF | SSC Test Paper Solution — SSC Tutor AI"
-        description="বাংলাদেশের ১০টি শিক্ষা বোর্ডের বিগত 7 বছরের আসল এসএসসি টেস্ট পেপার সলভ, বোল্ড উত্তরসহ বহুনির্বাচনি ও সৃজনশীল মডেল উত্তর। সরাসরি হলের মতো A4 PDF ডাউনলোড করুন ফ্রিতে।"
+        title="এসএসসি ২০২৬–২০২৭ টেস্ট পেপার ও সুপার সাজেশন PDF | SSC Test Paper Solution — SSC Tutor AI"
+        description="বাংলাদেশের ১০টি শিক্ষা বোর্ডের বিগত বছরের আসল এসএসসি টেস্ট পেপার সলভ, বোল্ড উত্তরসহ বহুনির্বাচনি ও সৃজনশীল মডেল উত্তর। সরাসরি বোর্ড স্ট্যান্ডার্ড A4 PDF ডাউনলোড করুন ফ্রিতে।"
         href="/model-tests"
+        keywords="এসএসসি টেস্ট পেপার ২০২৬, এসএসসি সাজেশন ২০২৬ ২০২৭, SSC Test Paper PDF Download, SSC Board Question Solve, ঢাকা বোর্ড প্রশ্ন, চট্টগ্রাম বোর্ড প্রশ্ন, সৃজনশীল ও বহুনির্বাচনি উত্তর"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "WebApplication",

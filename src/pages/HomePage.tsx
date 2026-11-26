@@ -316,9 +316,22 @@ export function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950 transition-colors">
       <SEO
-        title="SSC Tutor AI | National Secondary Board Examination Portal & Digital Academy"
-        description="Official National Digital Learning & Examination Platform for Bangladesh SSC Candidates. Access past 7 years authentic board test papers, watermarked A4 PDFs, bold answers, CQ model solutions, and intelligent AI tutoring."
+        title="SSC Tutor AI | Bangladesh SSC Digital Guide, Test Paper 2026–2027 & AI Tutor"
+        description="Official Bangladesh SSC Digital Academy & Examination Portal for Class 9–10 & SSC 2026–2027 candidates. Access 16 NCTB subjects' digital guide books, authentic 10-board CQ & MCQ test papers, watermarked A4 PDFs, locked chapter mastery exams, and 24/7 free AI tutoring."
         href="/"
+        keywords="Bangladesh education platform, এসএসসি ডিজিটাল গাইড বই, SSC Test Paper 2026, SSC Suggestion 2026 2027, Class 9 10 NCTB guide, Panjeree Lecture digital alternative, SSC board exam preparation Bangladesh, 10 education boards question bank"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": institutionalFaqs.map((faq) => ({
+            "@type": "Question",
+            "name": faq.q,
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": faq.a,
+            },
+          })),
+        }}
       />
 
       {/* OFFICIAL GOVERNMENT ANNOUNCEMENT BULLETIN TICKER */}

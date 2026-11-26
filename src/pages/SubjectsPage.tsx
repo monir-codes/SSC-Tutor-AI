@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   BookOpen,
   Calculator,
@@ -61,8 +61,17 @@ const groups = [
 ];
 
 export function SubjectsPage() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialSearch = searchParams.get("search") ?? "";
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [activeStream, setActiveStream] = useState<"all" | "science" | "humanities" | "commerce">("all");
+
+  useEffect(() => {
+    const paramSearch = searchParams.get("search") ?? "";
+    if (paramSearch) {
+      setSearchQuery(paramSearch);
+    }
+  }, [searchParams]);
 
   const filteredGroups = groups
     .filter((g) => activeStream === "all" || g.id === activeStream)
@@ -80,8 +89,9 @@ export function SubjectsPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-8 sm:py-14 transition-colors font-bn">
       <SEO
         title="এসএসসি সকল বিষয় ও ডিজিটাল গাইড বই | SSC Subjects Digital Guide — SSC Tutor AI"
-        description="বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের সকল বিষয়ের অধ্যায়ভিত্তিক সহজ ডিজিটাল গাইড, সূত্র, জ্ঞানমূলক ও অনুধাবনমূলক সাজেশন এবং প্রিন্টযোগ্য PDF কপি।"
+        description="বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের ১৬টি বিষয়ের অধ্যায়ভিত্তিক সহজ ডিজিটাল গাইড বই (SSC 2026–2027), সূত্র, বোর্ড সাজেশন, মাস্টারি পরীক্ষা ও প্রিন্টযোগ্য PDF।"
         href="/subjects"
+        keywords="SSC Subjects Digital Guide, এসএসসি ডিজিটাল গাইড, পাঞ্জেরী গাইড ডিজিটাল, লেকচার গাইড PDF, SSC Physics Chemistry Math Biology Bangla English ICT Accounting Guide Book, Bangladesh NCTB Class 9 10 Guide"
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",

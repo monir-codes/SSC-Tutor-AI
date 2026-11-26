@@ -9,6 +9,7 @@ export function NotFoundPage() {
         title="404 - Page Not Found | SSC Tutor AI"
         description="The page you are looking for does not exist."
         href="/404"
+        noIndex
       />
       <div className="text-center">
         <h1 className="text-9xl font-extrabold text-primary-600 mb-4">404</h1>

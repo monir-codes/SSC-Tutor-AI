@@ -1,11 +1,11 @@
 {
-  "name": "SSC Tutor AI",
+  "name": "SSC Tutor AI — Bangladesh Digital Academy",
   "short_name": "SSC Tutor AI",
-  "description": "SSC Tutor AI is a free AI-powered learning platform for SSC students in Bangladesh. Learn every SSC subject with easy explanations, chapter-wise notes, and AI assistance.",
+  "description": "Free AI-powered Bangladesh SSC Digital Guide Books, Board Test Papers (2026–2027), Chapter Mastery Exams, and 24/7 AI Tutor for Class 9–10 students.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "theme_color": "#047857",
   "orientation": "portrait",
   "icons": [
     {

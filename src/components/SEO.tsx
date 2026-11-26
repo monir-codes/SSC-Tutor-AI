@@ -8,6 +8,7 @@ interface SEOProps {
   href?: string;
   keywords?: string;
   image?: string;
+  noIndex?: boolean;
   jsonLd?: Record<string, any> | Record<string, any>[];
 }
 
@@ -18,38 +19,58 @@ export function SEO({
   name = "SSC Tutor AI", 
   href = "",
   keywords,
-  image = "https://ssc-tutor-ai.vercel.app/og-image.jpg",
+  image = "https://ssc-tutor-ai.vercel.app/og-image.png",
+  noIndex = false,
   jsonLd
 }: SEOProps) {
   const url = `https://ssc-tutor-ai.vercel.app${href}`;
   
   const highIntentKeywords = [
-    "এসএসসি ২০২৫",
-    "এসএসসি পরীক্ষা ২০২৫",
-    "এসএসসি টেস্ট পেপার ২০২৫",
-    "এসএসসি সাজেশন ২০২৫",
-    "এসএসসি সুপার সাজেশন",
+    "SSC Tutor AI",
+    "এসএসসি ২০২৬",
+    "এসএসসি ২০২৭",
+    "এসএসসি পরীক্ষা ২০২৬",
+    "এসএসসি টেস্ট পেপার ২০২৬",
+    "এসএসসি সাজেশন ২০২৬",
+    "এসএসসি সুপার সাজেশন ২০২৬",
+    "এসএসসি ডিজিটাল গাইড বই",
+    "পাঞ্জেরী গাইড ডিজিটাল",
+    "লেকচার গাইড এসএসসি",
+    "অনলাইন শিক্ষা বাংলাদেশ",
+    "মাধ্যমিক শিক্ষা পোর্টাল",
     "বিগত ৭ বছরের বোর্ড প্রশ্ন",
-    "এসএসসি প্রশ্ন ব্যাংক ২০২৪",
+    "এসএসসি প্রশ্ন ব্যাংক",
     "এসএসসি গণিত টেস্ট পেপার",
     "এসএসসি পদার্থবিজ্ঞান সৃজনশীল সমাধান",
     "এসএসসি রসায়ন বহুনির্বাচনি",
     "ঢাকা বোর্ড এসএসসি প্রশ্ন",
     "চট্টগ্রাম বোর্ড এসএসসি প্রশ্ন",
     "রাজশাহী বোর্ড টেস্ট পেপার",
-    "NCTB SSC Suggestion 2025",
+    "সিলেট বোর্ড এসএসসি",
+    "কুমিল্লা বোর্ড এসএসসি",
+    "দিনাজপুর বোর্ড এসএসসি",
+    "যশোর বোর্ড এসএসসি",
+    "ময়মনসিংহ বোর্ড এসএসসি",
+    "বরিশাল বোর্ড এসএসসি",
+    "মাদ্রাসা বোর্ড দাখিল",
+    "NCTB SSC Suggestion 2026",
+    "NCTB SSC Guide Book PDF",
     "SSC Test Paper PDF download",
-    "SSC 2025 Suggestion PDF",
-    "SSC Board Question Solution 2018-2024",
+    "SSC 2026 2027 Suggestion PDF",
+    "SSC Board Question Solution",
     "SSC Model Test Free",
+    "SSC Chapter Mastery Exam",
     "SSC AI Tutor Bangladesh",
+    "Bangladesh Education Platform",
+    "Online Education Bangladesh",
+    "Class 9 10 Study Guide",
     "10 Minute School Free Alternative",
     "Shikho Free Alternative",
     "SSC Physics Notes Bangla",
     "SSC Math Solution PDF",
     "SSC Creative Question Suggestion",
     "মাধ্যমিক শিক্ষা বোর্ড টেস্ট পেপার",
-    "SSC Exam Routine 2025"
+    "SSC Exam Routine 2026"
   ].join(", ");
 
   // Default Structured Schema for Bangladesh Educational Organization & Website Searchbox
@@ -58,10 +79,15 @@ export function SEO({
       "@context": "https://schema.org",
       "@type": "EducationalOrganization",
       "name": "SSC Tutor AI",
-      "alternateName": "মাধ্যমিক শিক্ষা এআই টিউটর",
+      "alternateName": ["মাধ্যমিক শিক্ষা এআই টিউটর", "Bangladesh SSC Digital Academy"],
       "url": "https://ssc-tutor-ai.vercel.app",
       "logo": "https://ssc-tutor-ai.vercel.app/favicon.svg",
-      "description": "বাংলাদেশের ১০টি শিক্ষা বোর্ডের বিগত ৭ বছরের আসল বোর্ড প্রশ্নব্যাংক, অফিশিয়াল টেস্ট পেপার, এআই শিক্ষক ও পূর্ণাঙ্গ এসএসসি সাজেশন প্ল্যাটফর্ম।",
+      "image": "https://ssc-tutor-ai.vercel.app/og-image.png",
+      "description": "বাংলাদেশের ১০টি শিক্ষা বোর্ডের অধ্যায়ভিত্তিক ডিজিটাল গাইড বই, বিগত বছরের বোর্ড টেস্ট পেপার ও সৃজনশীল-বহুনির্বাচনি প্রশ্নব্যাংক, মাস্টারি পরীক্ষা এবং ২৪/৭ ফ্রি এআই শিক্ষক।",
+      "inLanguage": ["bn", "en"],
+      "sameAs": [
+        "https://github.com/monir-codes/SSC-Tutor-AI"
+      ],
       "areaServed": {
         "@type": "Country",
         "name": "Bangladesh"
@@ -70,7 +96,7 @@ export function SEO({
       "audience": {
         "@type": "EducationalAudience",
         "educationalRole": "student",
-        "audienceType": "SSC Candidates, Grade 9 and 10 Students"
+        "audienceType": "SSC Candidates, Grade 9 and 10 Students in Bangladesh"
       }
     },
     {
@@ -122,7 +148,9 @@ export function SEO({
       <meta property="og:url" content={url} />
       <meta property="og:site_name" content={name} />
       <meta property="og:image" content={image} />
-      <meta property="og:image:alt" content="SSC Tutor AI — এসএসসি টেস্ট পেপার ও প্রশ্নব্যাংক" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="SSC Tutor AI — Bangladesh SSC Digital Guide, Test Papers & AI Tutor" />
       <meta property="og:locale" content="bn_BD" />
       <meta property="og:locale:alternate" content="en_US" />
       
@@ -135,8 +163,8 @@ export function SEO({
       <meta name="twitter:site" content="@SSCTutorAI" />
 
       {/* Robots meta */}
-      <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-      <meta name="googlebot" content="index, follow" />
+      <meta name="robots" content={noIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"} />
+      <meta name="googlebot" content={noIndex ? "noindex, nofollow" : "index, follow"} />
       
       {/* Canonical URL */}
       <link rel="canonical" href={url} />
