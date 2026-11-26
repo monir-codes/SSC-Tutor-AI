@@ -104,6 +104,37 @@ export interface TestPaperData {
   watermarkText: string;
 }
 
+/**
+ * Normalizes Bengali MCQ options & answers so minor formatting/LaTeX dollar
+ * differences never misgrade an exact right choice.
+ */
+export function isOptionMatch(opt: string, correct: string): boolean {
+  if (!opt || !correct) return false;
+  const trimOpt = opt.trim();
+  const trimCorrect = correct.trim();
+  if (trimOpt === trimCorrect) return true;
+
+  const stripPrefixAndMath = (s: string) =>
+    s
+      .replace(/^[কখগঘa-dA-D][\.\:\-\)\s]+/, "")
+      .replace(/\$/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+  const cleanOpt = stripPrefixAndMath(trimOpt);
+  const cleanCorrect = stripPrefixAndMath(trimCorrect);
+  if (cleanOpt && cleanCorrect && cleanOpt === cleanCorrect) return true;
+
+  // Fallback: match Bengali option letter prefix (e.g. "ক. " / "খ.") if full string starts identically
+  const prefixMatchA = trimOpt.match(/^([কখগঘ])[\.\:\)]/);
+  const prefixMatchB = trimCorrect.match(/^([কখগঘ])[\.\:\)]/);
+  if (prefixMatchA && prefixMatchB && cleanCorrect.length === 0) {
+    return prefixMatchA[1] === prefixMatchB[1];
+  }
+  return false;
+}
+
 // Curated authentic questions for fallback and instant loading across key subjects
 export const CURATED_BOARD_PAPERS: Record<string, { questions: MCQQuestion[]; creativeQuestions: CQQuestion[] }> = {
   physics: {
@@ -235,9 +266,9 @@ export const CURATED_BOARD_PAPERS: Record<string, { questions: MCQQuestion[]; cr
           {
             part: "ক",
             type: "জ্ঞানমূলক",
-            question: "তড়িৎ প্রবাহের একক কী?",
+            question: "ত্বরণ কাকে বলে?",
             marks: 1,
-            answer: "তড়িৎ প্রবাহের একক হলো অ্যাম্পিয়ার (Ampere বা A)।"
+            answer: "সময়ের সাথে কোনো বস্তুর অসম বেগের পরিবর্তনের হারকে ত্বরণ বলে। এর এসআই একক $\\text{ms}^{-2}$।"
           },
           {
             part: "খ",
@@ -340,7 +371,7 @@ export const CURATED_BOARD_PAPERS: Record<string, { questions: MCQQuestion[]; cr
         id: "m-4",
         question: "$\\sin \\theta = \\frac{1}{2}$ হলে $\\cot \\theta$ এর মান কত? ($0^\\circ < \\theta < 90^\\circ$)",
         options: ["ক. $\\frac{1}{\\sqrt{3}}$", "খ. $\\sqrt{3}$", "গ. $1$", "ঘ. $\\frac{2}{\\sqrt{3}}$"],
-        correctAnswer: "খ. \\sqrt{3}",
+        correctAnswer: "খ. $\\sqrt{3}$",
         explanation: "$\\sin \\theta = \\frac{1}{2} \\Rightarrow \\theta = 30^\\circ$। সুতরাং $\\cot 30^\\circ = \\sqrt{3}$।",
         tips: "ত্রিকোণমিতিক কোণগুলোর মান ($0^\\circ, 30^\\circ, 45^\\circ, 60^\\circ, 90^\\circ$) খুব ভালোভাবে মনে রাখবে।",
         isBoardQuestion: true,
@@ -391,9 +422,9 @@ export const CURATED_BOARD_PAPERS: Record<string, { questions: MCQQuestion[]; cr
           {
             part: "ঘ",
             type: "উচ্চতর দক্ষতামূলক",
-            question: "যদি $P + \\frac{1}{P} = 4$ হয়, তবে প্রমাণ করো যে, $a^2 - 4ab + b^2 = 0$।",
+            question: "যদি $P + \\frac{1}{P} = 4$ হয়, তবে প্রমাণ করো যে, $a^2 = 3b^2$ অর্থাৎ $a = \\sqrt{3}b$ (যেখানে $a, b > 0$)।",
             marks: 4,
-            answer: "দেওয়া আছে, $P = \\frac{a+b}{a-b}$।\n$\\therefore \\frac{a+b}{a-b} + \\frac{a-b}{a+b} = 4$\n$\\Rightarrow \\frac{(a+b)^2 + (a-b)^2}{(a-b)(a+b)} = 4$\nআমরা জানি, $(a+b)^2 + (a-b)^2 = 2(a^2 + b^2)$ এবং $(a-b)(a+b) = a^2 - b^2$।\n$\\Rightarrow \\frac{2(a^2 + b^2)}{a^2 - b^2} = 4$\n$\\Rightarrow 2(a^2 + b^2) = 4(a^2 - b^2)$\n$\\Rightarrow a^2 + b^2 = 2a^2 - 2b^2$\n$\\Rightarrow 2a^2 - a^2 = 2b^2 + b^2$\n$\\Rightarrow a^2 = 3b^2$ বা $a = \\sqrt{3}b$।\nপ্রদত্ত সম্পর্কের আলোকে গাণিতিক প্রমাণ সম্পন্ন হলো।"
+            answer: "দেওয়া আছে, $P = \\frac{a+b}{a-b}$।\n$\\therefore \\frac{a+b}{a-b} + \\frac{a-b}{a+b} = 4$\n$\\Rightarrow \\frac{(a+b)^2 + (a-b)^2}{(a-b)(a+b)} = 4$\nআমরা জানি, $(a+b)^2 + (a-b)^2 = 2(a^2 + b^2)$ এবং $(a-b)(a+b) = a^2 - b^2$।\n$\\Rightarrow \\frac{2(a^2 + b^2)}{a^2 - b^2} = 4$\n$\\Rightarrow \\frac{a^2 + b^2}{a^2 - b^2} = 2$\n$\\Rightarrow a^2 + b^2 = 2a^2 - 2b^2$\n$\\Rightarrow 2a^2 - a^2 = b^2 + 2b^2$\n$\\Rightarrow a^2 = 3b^2$\nউভয়পক্ষকে বর্গমূল করে পাই ($a, b > 0$),\n$a = \\sqrt{3}b$ (প্রমাণিত)।"
           }
         ]
       }

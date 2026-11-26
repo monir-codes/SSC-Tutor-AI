@@ -231,24 +231,27 @@ Subject Code: ${subjectCode || "136"}
 Paper Type Requested: ${paperType} (full = MCQ + CQ, mcq = only MCQ, cq = only CQ)
 Difficulty: ${difficulty || 'Board Standard'}
 
-CRITICAL SSC NCTB EXAMINATION & RESEARCH INSTRUCTIONS:
-1. ONLY USE REAL, AUTHENTIC SSC BOARD QUESTIONS that appeared in actual SSC exams (2018 থেকে 2024).
-2. RESEARCH REPETITION: For each question, identify which boards and years this question (or its identical concept) appeared in, and record this in \`boardInfo\` (e.g. "ঢাকা বোর্ড 2024, রাজশাহী বোর্ড 2022, যশোর বোর্ড 2020" or "কু. বো. 23, চ. বো. 21").
-3. In \`frequencyTag\`, highlight if it is a repeated high-yield question (e.g. "3 বার রিপিটেড (Super Suggestion)" or "99% কমন সৃজনশীল").
-4. For MCQs:
-   - Provide 4 authentic options in Bengali ("ক. ...", "খ. ...", "গ. ...", "ঘ. ...").
-   - Clearly set \`correctAnswer\` to the EXACT string of the correct option.
-   - Provide step-by-step teacher explanations in sweet, clear Bengali.
-   - Provide a quick memory tip (\`tips\`).
-5. For Creative Questions (CQ - সৃজনশীল প্রশ্নাবলি):
-   - Provide an authentic, error-free stimulus (\`stimulus\` / উদ্দীপক) based on real NCTB curriculum experiments, tables, or real-life scenarios.
-   - Strict 4-tier sub-questions:
-     * ক: জ্ঞানমূলক (Knowledge - 1 mark)
-     * খ: অনুধাবনমূলক (Comprehension - 2 marks)
-     * গ: প্রয়োগমূলক (Application - 3 marks)
-     * ঘ: উচ্চতর দক্ষতামূলক (Higher Ability - 4 marks)
-   - Detailed, mathematically and conceptually error-free model answers for every sub-question.
-6. NUMERAL REQUIREMENT: ALWAYS use standard English/Arabic numerals (1, 2, 3, 2024, 25, 75) for all digits, years, marks, and formulas. NEVER output Bengali numerals (০, ১, ২, ৩, ইত্যাদি).
+CRITICAL SSC NCTB BOARD EXAM STRUCTURE & ACCURACY INSTRUCTIONS:
+1. AUTHENTIC BOARD EXAM MIX (বোর্ড পরীক্ষার আসল প্রশ্নের ধরন):
+   - Use ONLY real/authentic Bangladesh SSC Board Examination patterns (2018 থেকে 2024).
+   - Mix authentic board MCQ formats just like real SSC Board question papers:
+     * সাধারণ বহুনির্বাচনি (Direct knowledge/numerical MCQs)
+     * বহুপদী সমাপ্তিসূচক MCQ (Multi-statement i, ii, iii items with options "ক. i ও ii", "খ. i ও iii", "গ. ii ও iii", "ঘ. i, ii ও iii")
+     * অভিন্ন তথ্যভিত্তিক/উদ্দীপক-নির্ভর MCQ where appropriate.
+2. RESEARCH REPETITION: Record authentic board appearances in \`boardInfo\` (e.g. "ঢাকা বোর্ড 2024, রাজশাহী বোর্ড 2022, যশোর বোর্ড 2020") and highlight high-yield frequency in \`frequencyTag\`.
+3. STRICT ANSWER VERIFICATION:
+   - Double-check ALL calculations, units, signs, and facts BEFORE writing \`correctAnswer\`.
+   - Set \`correctAnswer\` to the EXACT character-for-character string of one option in \`options\` (including the "ক. "/"খ. "/"গ. "/"ঘ. " prefix and any LaTeX \`$...$\`).
+   - Provide clear step-by-step teacher explanations and a crisp memory \`tips\`.
+4. CREATIVE QUESTIONS (সৃজনশীল প্রশ্নাবলি - CQ):
+   - Provide an authentic, mathematically consistent stimulus (\`stimulus\` / উদ্দীপক).
+   - Strict 4-tier sub-questions matching the stimulus/chapter:
+     * ক: জ্ঞানমূলক (Knowledge - 1 mark — crisp 1-sentence textbook answer)
+     * খ: অনুধাবনমূলক (Comprehension - 2 marks — 2-paragraph conceptual answer)
+     * গ: প্রয়োগমূলক (Application - 3 marks — step-by-step formula & calculation using stimulus values)
+     * ঘ: উচ্চতর দক্ষতামূলক (Higher Ability - 4 marks — complete logical comparison/proof/decision verified mathematically!)
+   - VERIFY every CQ proof/calculation matches the question & stimulus values with zero contradictions!
+5. NUMERAL & MATH REQUIREMENT: Use clean LaTeX (\`$...$\`) for formulas, and ALWAYS use standard English/Arabic numerals (1, 2, 3, 2024, 25, 75). NEVER output Bengali numerals (০, ১, ২, ৩).
 
 Return ONLY a raw JSON object with this exact structure:
 {
@@ -417,7 +420,7 @@ CRITICAL QUALITY & EXAM-GUARANTEE RULES:
   "practiceMcqs": [
     {
       "id": "m-1",
-      "question": "এই অধ্যায়ের গাইডের মূল তথ্য, সূত্র বা বোর্ড প্রশ্ন থেকে তৈরি অত্যন্ত গুরুত্বপূর্ণ MCQ প্রশ্ন...",
+      "question": "বোর্ড পরীক্ষার ধাঁচের অত্যন্ত গুরুত্বপূর্ণ MCQ প্রশ্ন (সাধারণ বহুনির্বাচনি ও বহুপদী i, ii, iii সমাপ্তিসূচক প্রশ্নের মিশ্রণ)...",
       "options": ["ক. অপশন 1", "খ. অপশন 2", "গ. অপশন 3", "ঘ. অপশন 4"],
       "correctAnswer": "ক. অপশন 1",
       "explanation": "কেন এটি সঠিক উত্তর তার 1-2 লাইনের সহজ ব্যাখ্যা যাতে শিক্ষার্থী সাথে সাথে মুখস্থ করে ফেলতে পারে।"
@@ -425,7 +428,7 @@ CRITICAL QUALITY & EXAM-GUARANTEE RULES:
   ]
 }
 
-Generate 4 \`vviTopics\`, 4-5 \`keyPoints\`, 4-5 \`formulasOrRules\`, 3 \`commonMistakes\`, 6 \`knowledgeQuestions\`, 4 \`comprehensionQuestions\`, 3 \`mcqTricks\`, and 8 \`practiceMcqs\` (make sure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!).`;
+Generate 4 \`vviTopics\`, 4-5 \`keyPoints\`, 4-5 \`formulasOrRules\`, 3 \`commonMistakes\`, 6 \`knowledgeQuestions\`, 4 \`comprehensionQuestions\`, 3 \`mcqTricks\`, and 8 \`practiceMcqs\` following authentic Bangladesh SSC Board MCQ types (include 2-3 বহুপদী সমাপ্তিসূচক i, ii, iii questions and 5-6 direct conceptual/math MCQs). VERIFY all math & facts and ensure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!`;
 
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",

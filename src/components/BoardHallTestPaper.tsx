@@ -18,7 +18,8 @@ import {
 import { jsPDF } from "jspdf";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
-import { TestPaperData, MCQQuestion, CQQuestion } from "@/lib/sscBoardData";
+import { TestPaperData, MCQQuestion, CQQuestion, isOptionMatch } from "@/lib/sscBoardData";
+import { MathText } from "@/components/ui/MathText";
 
 interface BoardHallTestPaperProps {
   paper: TestPaperData;
@@ -105,14 +106,6 @@ export function BoardHallTestPaper({
   // Native Print
   const handlePrint = () => {
     window.print();
-  };
-
-  // Helper to check if an option is the correct answer
-  const isOptionCorrect = (opt: string, correct: string) => {
-    if (!correct) return false;
-    const cleanOpt = opt.replace(/^[কখগঘa-dA-D][\.\:\-\)\s]+/, "").trim().toLowerCase();
-    const cleanCorrect = correct.replace(/^[কখগঘa-dA-D][\.\:\-\)\s]+/, "").trim().toLowerCase();
-    return opt.trim() === correct.trim() || cleanOpt === cleanCorrect || opt.startsWith(correct.substring(0, 3));
   };
 
   const hasMcqs = paper.questions && paper.questions.length > 0;
@@ -334,11 +327,11 @@ export function BoardHallTestPaper({
                       <div className="flex items-start justify-between gap-1 mb-1.5">
                         <div className="font-bold leading-snug">
                           <span className="font-extrabold mr-1 text-slate-950">{toBn(idx + 1)}.</span>
-                          <span>{q.question}</span>
+                          <MathText text={q.question} inline />
                         </div>
                       </div>
 
-                      {/* Board Citation Badge (Pashe ba Niche - As requested by user) */}
+                      {/* Board Citation Badge */}
                       {q.boardInfo && (
                         <div className="mb-1.5 flex flex-wrap items-center gap-1">
                           <span className="inline-flex items-center text-[10px] sm:text-[11px] font-bold text-amber-900 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
@@ -355,7 +348,7 @@ export function BoardHallTestPaper({
                       {/* 4 Options Grid (ক, খ, গ, ঘ) - Responsive for mobile & desktop */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-1 pl-2 sm:pl-4 my-1.5 text-xs sm:text-[13px]">
                         {q.options.map((opt, oIdx) => {
-                          const isCorrect = isOptionCorrect(opt, q.correctAnswer);
+                          const isCorrect = isOptionMatch(opt, q.correctAnswer);
                           const shouldBold = solvedMode && isCorrect;
 
                           return (
@@ -370,7 +363,7 @@ export function BoardHallTestPaper({
                               {shouldBold && (
                                 <Check className="h-3.5 w-3.5 text-green-700 shrink-0 mt-0.5 no-print" />
                               )}
-                              <span>{opt}</span>
+                              <MathText text={opt} inline />
                             </div>
                           );
                         })}
@@ -379,10 +372,12 @@ export function BoardHallTestPaper({
                       {/* Optional Explanation Dropdown in Solved Mode */}
                       {solvedMode && q.explanation && (
                         <div className="mt-1 pl-4 text-[11px] text-slate-600 border-l-2 border-slate-300 py-0.5">
-                          <span className="font-bold text-slate-800">ব্যাখ্যা:</span> {q.explanation}
+                          <span className="font-bold text-slate-800 mr-1">ব্যাখ্যা:</span>
+                          <MathText text={q.explanation} inline />
                           {q.tips && (
                             <div className="text-emerald-700 font-semibold mt-0.5">
-                              টিপস: {q.tips}
+                              <span className="mr-1">টিপস:</span>
+                              <MathText text={q.tips} inline />
                             </div>
                           )}
                         </div>
@@ -470,10 +465,10 @@ export function BoardHallTestPaper({
                       {/* Stimulus (উদ্দীপক) */}
                       <div className="bg-slate-50 border-l-4 border-slate-800 p-3 mb-4 text-xs sm:text-sm text-slate-900 leading-relaxed font-serif">
                         <span className="font-bold underline mr-1.5">উদ্দীপক:</span>
-                        <span>{cq.stimulus}</span>
+                        <MathText text={cq.stimulus} inline />
                       </div>
 
-                      {/* 4 Sub-questions: ক (১), খ (২), গ (৩), ঘ (৪) */}
+                      {/* 4 Sub-questions: ক (1), খ (2), গ (3), ঘ (4) */}
                       <div className="space-y-2 text-xs sm:text-sm pl-2 mb-4">
                         {cq.subQuestions.map((sub, sIdx) => (
                           <div key={sIdx} className="flex justify-between items-start gap-3">
@@ -481,7 +476,9 @@ export function BoardHallTestPaper({
                               <span className="font-extrabold text-slate-950 min-w-[20px]">
                                 ({sub.part})
                               </span>
-                              <span className="text-slate-900 font-medium">{sub.question}</span>
+                              <span className="text-slate-900 font-medium">
+                                <MathText text={sub.question} inline />
+                              </span>
                             </div>
                             <span className="font-bold text-slate-700 shrink-0 text-xs sm:text-sm">
                               [{toBn(sub.marks)}]
@@ -513,8 +510,8 @@ export function BoardHallTestPaper({
                                     ({sub.part}) {sub.type} (মান: {toBn(sub.marks)}):
                                   </span>
                                 </div>
-                                <div className="mt-1 text-slate-700 whitespace-pre-line leading-relaxed font-serif">
-                                  {sub.answer}
+                                <div className="mt-1 text-slate-700 leading-relaxed font-serif">
+                                  <MathText text={sub.answer} className="text-xs text-slate-700" />
                                 </div>
                               </div>
                             ))}

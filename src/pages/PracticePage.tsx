@@ -15,6 +15,8 @@ import {
 import { motion } from "framer-motion";
 import { useUserStore } from "@/store/userStore";
 import { SEO } from "@/components/SEO";
+import { isOptionMatch } from "@/lib/sscBoardData";
+import { MathText } from "@/components/ui/MathText";
 
 const subjectData = {
   science: [
@@ -157,7 +159,7 @@ export function PracticePage() {
   const submitPractice = () => {
     setShowResults(true);
     const score = questions.filter(
-      (q) => answers[q.id] === q.correctAnswer,
+      (q) => isOptionMatch(answers[q.id] || "", q.correctAnswer),
     ).length;
     const percentage = Math.round((score / questions.length) * 100);
     const timeTaken = Math.floor((Date.now() - startTime) / 1000);
@@ -174,7 +176,7 @@ export function PracticePage() {
   };
 
   const score = questions.filter(
-    (q) => answers[q.id] === q.correctAnswer,
+    (q) => isOptionMatch(answers[q.id] || "", q.correctAnswer),
   ).length;
 
   return (
@@ -395,15 +397,15 @@ export function PracticePage() {
                   </div>
 
                   <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white mb-5 font-bn leading-relaxed">
-                    {q.text}
+                    <MathText text={q.text} inline />
                   </h3>
 
                   <div className="space-y-2.5">
                     {q.options.map((opt, oIdx) => {
                       const isSelected = answers[q.id] === opt;
-                      const isCorrect = showResults && opt === q.correctAnswer;
+                      const isCorrect = showResults && isOptionMatch(opt, q.correctAnswer);
                       const isWrong =
-                        showResults && isSelected && opt !== q.correctAnswer;
+                        showResults && isSelected && !isOptionMatch(opt, q.correctAnswer);
 
                       let btnClass =
                         "w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all font-bn flex items-center justify-between gap-3 ";
@@ -428,7 +430,9 @@ export function PracticePage() {
                           disabled={showResults}
                           className={btnClass}
                         >
-                          <span className="leading-snug">{opt}</span>
+                          <span className="leading-snug">
+                            <MathText text={opt} inline />
+                          </span>
                           {isCorrect && (
                             <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400 shrink-0" />
                           )}
@@ -463,9 +467,9 @@ export function PracticePage() {
                             <Bot className="h-3.5 w-3.5 mr-1" /> শিক্ষকের সাথে চ্যাটে বোঝো
                           </Link>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 font-bn leading-[1.75]">
-                          {q.explanation}
-                        </p>
+                        <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 font-bn leading-[1.75]">
+                          <MathText text={q.explanation} />
+                        </div>
 
                         {q.tips && (
                           <div className="bg-primary-50 dark:bg-primary-950/60 rounded-xl p-3 border border-primary-100 dark:border-primary-800/60">
@@ -473,9 +477,9 @@ export function PracticePage() {
                               <HelpCircle className="h-3.5 w-3.5" />
                               <span>মনে রাখার শর্টকাট টিপস</span>
                             </h4>
-                            <p className="text-xs sm:text-sm text-primary-700 dark:text-primary-300 font-bn leading-[1.7]">
-                              {q.tips}
-                            </p>
+                            <div className="text-xs sm:text-sm text-primary-700 dark:text-primary-300 font-bn leading-[1.7]">
+                              <MathText text={q.tips} inline />
+                            </div>
                           </div>
                         )}
                       </div>

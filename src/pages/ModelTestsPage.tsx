@@ -35,8 +35,10 @@ import {
   TestPaperData,
   MCQQuestion,
   CQQuestion,
+  isOptionMatch,
 } from "@/lib/sscBoardData";
 import { BoardHallTestPaper } from "@/components/BoardHallTestPaper";
+import { MathText } from "@/components/ui/MathText";
 
 export function ModelTestsPage() {
   const [searchParams] = useSearchParams();
@@ -250,7 +252,7 @@ export function ModelTestsPage() {
   const submitExam = () => {
     setExamState("results");
 
-    const correctCount = questions.filter((q) => answers[q.id] === q.correctAnswer).length;
+    const correctCount = questions.filter((q) => isOptionMatch(answers[q.id] || "", q.correctAnswer)).length;
     const percentage = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
 
     const modeTitle =
@@ -278,7 +280,7 @@ export function ModelTestsPage() {
   };
 
   // Results calculation
-  const correctCount = questions.filter((q) => answers[q.id] === q.correctAnswer).length;
+  const correctCount = questions.filter((q) => isOptionMatch(answers[q.id] || "", q.correctAnswer)).length;
   const answeredCount = Object.keys(answers).length;
   const wrongCount = answeredCount - correctCount;
   const percentage = questions.length > 0 ? Math.round((correctCount / questions.length) * 100) : 0;
@@ -676,7 +678,7 @@ export function ModelTestsPage() {
                 </div>
 
                 <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white mb-6 leading-relaxed font-bn">
-                  {currentQ.question}
+                  <MathText text={currentQ.question} inline />
                 </h3>
 
                 <div className="space-y-3 mt-auto">
@@ -701,7 +703,9 @@ export function ModelTestsPage() {
                         >
                           {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white"></div>}
                         </div>
-                        <span className="leading-snug">{opt}</span>
+                        <span className="leading-snug">
+                          <MathText text={opt} inline />
+                        </span>
                       </button>
                     );
                   })}
@@ -891,7 +895,7 @@ export function ModelTestsPage() {
                 <div className="space-y-6">
                   {questions.map((q, idx) => {
                     const userAnswer = answers[q.id];
-                    const isCorrect = userAnswer === q.correctAnswer;
+                    const isCorrect = isOptionMatch(userAnswer || "", q.correctAnswer);
 
                     return (
                       <div
@@ -908,7 +912,7 @@ export function ModelTestsPage() {
                               {idx + 1}
                             </span>
                             <h4 className="font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
-                              {q.question}
+                              <MathText text={q.question} inline />
                             </h4>
                           </div>
 
@@ -936,7 +940,7 @@ export function ModelTestsPage() {
                                     : "text-red-800 dark:text-red-300"
                                 }`}
                               >
-                                {userAnswer || "উত্তর দেওয়া হয়নি"}
+                                {userAnswer ? <MathText text={userAnswer} inline /> : "উত্তর দেওয়া হয়নি"}
                               </span>
                             </div>
                             {!isCorrect && (
@@ -945,7 +949,7 @@ export function ModelTestsPage() {
                                   সঠিক উত্তর
                                 </span>
                                 <span className="font-semibold text-green-800 dark:text-green-300">
-                                  {q.correctAnswer}
+                                  <MathText text={q.correctAnswer} inline />
                                 </span>
                               </div>
                             )}
@@ -966,9 +970,9 @@ export function ModelTestsPage() {
                                 <Bot className="h-3.5 w-3.5 mr-1" /> শিক্ষকের সাথে চ্যাটে বোঝো
                               </Link>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                              {q.explanation}
-                            </p>
+                            <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                              <MathText text={q.explanation} />
+                            </div>
 
                             {q.tips && (
                               <div className="mt-3 bg-primary-50 dark:bg-primary-950/60 rounded-xl p-3 border border-primary-100 dark:border-primary-800/60">
@@ -976,9 +980,9 @@ export function ModelTestsPage() {
                                   <HelpCircle className="h-3 w-3" />
                                   <span>মনে রাখার টেকনিক / টিপস</span>
                                 </h6>
-                                <p className="text-xs sm:text-sm text-primary-700 dark:text-primary-300">
-                                  {q.tips}
-                                </p>
+                                <div className="text-xs sm:text-sm text-primary-700 dark:text-primary-300">
+                                  <MathText text={q.tips} inline />
+                                </div>
                               </div>
                             )}
                           </div>

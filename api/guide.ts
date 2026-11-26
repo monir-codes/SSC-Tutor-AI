@@ -76,7 +76,7 @@ CRITICAL QUALITY & EXAM-GUARANTEE RULES:
   "practiceMcqs": [
     {
       "id": "m-1",
-      "question": "এই অধ্যায়ের গাইডের মূল তথ্য, সূত্র বা বোর্ড প্রশ্ন থেকে তৈরি অত্যন্ত গুরুত্বপূর্ণ MCQ প্রশ্ন...",
+      "question": "বোর্ড পরীক্ষার ধাঁচের অত্যন্ত গুরুত্বপূর্ণ MCQ প্রশ্ন (সাধারণ বহুনির্বাচনি ও বহুপদী i, ii, iii সমাপ্তিসূচক প্রশ্নের মিশ্রণ)...",
       "options": ["ক. অপশন 1", "খ. অপশন 2", "গ. অপশন 3", "ঘ. অপশন 4"],
       "correctAnswer": "ক. অপশন 1",
       "explanation": "কেন এটি সঠিক উত্তর তার 1-2 লাইনের সহজ ব্যাখ্যা যাতে শিক্ষার্থী সাথে সাথে মুখস্থ করে ফেলতে পারে।"
@@ -92,7 +92,7 @@ Generate:
 - 6 \`knowledgeQuestions\`
 - 4 \`comprehensionQuestions\`
 - 3 \`mcqTricks\`
-- 8 \`practiceMcqs\` (make sure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!).`;
+- 8 \`practiceMcqs\` following authentic Bangladesh SSC Board MCQ types (include 2-3 বহুপদী সমাপ্তিসূচক i, ii, iii questions and 5-6 direct conceptual/math MCQs). VERIFY all math & facts and ensure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!`;
 
   let lastError: any = null;
 

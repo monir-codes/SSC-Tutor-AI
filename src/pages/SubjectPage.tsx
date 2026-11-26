@@ -41,6 +41,10 @@ import { toast } from "sonner";
 import { useUserStore } from "@/store/userStore";
 import { SEO } from "@/components/SEO";
 import { cn } from "@/lib/utils";
+import { isOptionMatch } from "@/lib/sscBoardData";
+import { MathText } from "@/components/ui/MathText";
+
+const EXAM_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes cooldown after taking chapter exam
 
 interface SubjectEntry {
   name: string;
@@ -529,6 +533,20 @@ export function SubjectPage() {
   const handleStartLockedExam = async () => {
     if (!guideData || !selectedChapter || !subject) return;
 
+    const existingMastery = chapterMastery[`${subjectId}:${selectedChapter}`];
+    if (existingMastery?.lastDate) {
+      const elapsed = Date.now() - existingMastery.lastDate;
+      if (elapsed < EXAM_COOLDOWN_MS) {
+        const remSec = Math.ceil((EXAM_COOLDOWN_MS - elapsed) / 1000);
+        const mins = Math.floor(remSec / 60);
+        const secs = remSec % 60;
+        toast.warning(
+          `⏳ ১০ মিনিট কুলডাউন চলছে! এই অধ্যায়ের পরীক্ষা আবার দিতে ${mins}:${secs < 10 ? "0" : ""}${secs} অপেক্ষা করুন।`
+        );
+        return;
+      }
+    }
+
     let mcqs = guideData.practiceMcqs || [];
     if (mcqs.length < 4) {
       // Fallback: fetch chapter MCQs cleanly if older guide lacked practiceMcqs
@@ -576,7 +594,9 @@ export function SubjectPage() {
   const handleSubmitLockedExam = () => {
     if (!selectedChapter || !subject || !subjectId || examQuestions.length === 0) return;
 
-    const correctCount = examQuestions.filter((q) => examAnswers[q.id] === q.correctAnswer).length;
+    const correctCount = examQuestions.filter((q) =>
+      isOptionMatch(examAnswers[q.id] || "", q.correctAnswer)
+    ).length;
     const total = examQuestions.length;
     const percentage = Math.round((correctCount / total) * 100);
     const timeTaken = Math.max(1, Math.floor((Date.now() - examStartTime) / 1000));
@@ -590,6 +610,7 @@ export function SubjectPage() {
       percentage,
       timeTaken,
     });
+    setNowTs(Date.now());
 
     setExamSubmitted(true);
     if (percentage >= 80) {
@@ -665,18 +686,35 @@ export function SubjectPage() {
     ? chapterMastery[`${subjectId}:${selectedChapter}`]
     : undefined;
 
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
+  const cooldownRemainingSec =
+    currentChapterMastery?.lastDate && nowTs - currentChapterMastery.lastDate < EXAM_COOLDOWN_MS
+      ? Math.ceil((EXAM_COOLDOWN_MS - (nowTs - currentChapterMastery.lastDate)) / 1000)
+      : 0;
+  const isCooldownActive = cooldownRemainingSec > 0;
+
+  useEffect(() => {
+    if (!isCooldownActive) return;
+    const interval = setInterval(() => {
+      setNowTs(Date.now());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isCooldownActive]);
+
   const filteredChapters = subject.chapters.filter((ch) =>
     ch.toLowerCase().includes(chapterSearch.toLowerCase())
   );
 
-  const examCorrectCount = examQuestions.filter((q) => examAnswers[q.id] === q.correctAnswer).length;
+  const examCorrectCount = examQuestions.filter((q) =>
+    isOptionMatch(examAnswers[q.id] || "", q.correctAnswer)
+  ).length;
   const examPercentage =
     examQuestions.length > 0 ? Math.round((examCorrectCount / examQuestions.length) * 100) : 0;
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = sec % 60;
-    return `${m}:${s < 10 ? "0" : ""}${s}`;
+    return `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
   const jsonLd = [
@@ -840,15 +878,18 @@ export function SubjectPage() {
                     <div className="flex flex-col gap-2 shrink-0">
                       <button
                         type="button"
+                        disabled={isCooldownActive}
                         onClick={() => {
                           setExamAnswers({});
                           setExamSubmitted(false);
                           setExamStartTime(Date.now());
                           setExamTimeElapsed(0);
                         }}
-                        className="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-slate-100 transition-colors"
+                        className="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed transition-colors font-mono"
                       >
-                        আবার পরীক্ষা দাও
+                        {isCooldownActive
+                          ? `আবার পরীক্ষা: ${formatTimer(cooldownRemainingSec)}`
+                          : "আবার পরীক্ষা দাও"}
                       </button>
                       <Link
                         to="/progress"
@@ -884,8 +925,9 @@ export function SubjectPage() {
                     <div className="space-y-2.5">
                       {q.options.map((opt, oIdx) => {
                         const isPicked = selected === opt;
-                        const isCorrect = examSubmitted && opt === q.correctAnswer;
-                        const isWrongPicked = examSubmitted && isPicked && opt !== q.correctAnswer;
+                        const isCorrect = examSubmitted && isOptionMatch(opt, q.correctAnswer);
+                        const isWrongPicked =
+                          examSubmitted && isPicked && !isOptionMatch(opt, q.correctAnswer);
 
                         return (
                           <button
@@ -904,7 +946,7 @@ export function SubjectPage() {
                                 : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
                             )}
                           >
-                            <span>{opt}</span>
+                            <MathText text={opt} inline />
                             {isCorrect && <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />}
                             {isWrongPicked && <XCircle className="h-5 w-5 text-red-600 shrink-0" />}
                           </button>
@@ -1242,12 +1284,21 @@ export function SubjectPage() {
                   <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={!guideData || isLoadingGuide}
+                      disabled={!guideData || isLoadingGuide || isCooldownActive}
                       onClick={handleStartLockedExam}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-primary-600 hover:from-indigo-700 hover:to-primary-700 text-white text-xs font-black shadow-sm disabled:opacity-40 transition-all"
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-black shadow-sm transition-all",
+                        isCooldownActive
+                          ? "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed font-mono"
+                          : "bg-gradient-to-r from-indigo-600 to-primary-600 hover:from-indigo-700 hover:to-primary-700 text-white disabled:opacity-40"
+                      )}
                     >
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>পড়া শেষে পরীক্ষা দাও</span>
+                      <Lock className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        {isCooldownActive
+                          ? `অপেক্ষা করুন (${formatTimer(cooldownRemainingSec)})`
+                          : "পড়া শেষে পরীক্ষা দাও"}
+                      </span>
                     </button>
 
                     <Link
@@ -1629,7 +1680,7 @@ export function SubjectPage() {
                             {selectedChapter} — মাস্টারি পরীক্ষা
                           </h3>
                           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
-                            এই অধ্যায়ের গাইডের প্রশ্ন ও সূত্রগুলো একদম মুখস্থ হলো কি না তা যাচাই করুন। একবার পরীক্ষায় ঢুকলে উত্তর সাবমিট বা বাতিল না করা পর্যন্ত পেছনে যাওয়া যাবে না। আপনার স্কোর ও অগ্রগতি স্থায়ীভাবে ব্রাউজারে সেভ থাকবে।
+                            এই অধ্যায়ের গাইডের প্রশ্ন ও সূত্রগুলো একদম মুখস্থ হলো কি না তা যাচাই করুন। একবার পরীক্ষায় ঢুকলে উত্তর সাবমিট বা বাতিল না করা পর্যন্ত পেছনে যাওয়া যাবে না এবং পরীক্ষা শেষ হওয়ার পর পরবর্তী 10 মিনিট এই অধ্যায়ের পরীক্ষা পুনরায় দেওয়া যাবে না। আপনার স্কোর ও অগ্রগতি স্থায়ীভাবে ব্রাউজারে সেভ থাকবে।
                           </p>
 
                           {currentChapterMastery && (
@@ -1655,13 +1706,28 @@ export function SubjectPage() {
 
                         <button
                           type="button"
+                          disabled={isCooldownActive}
                           onClick={handleStartLockedExam}
-                          className="shrink-0 flex items-center justify-center gap-2 rounded-2xl bg-white text-slate-950 hover:bg-emerald-50 px-6 py-4 text-sm sm:text-base font-black shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+                          className={cn(
+                            "shrink-0 flex items-center justify-center gap-2 rounded-2xl px-6 py-4 text-sm sm:text-base font-black shadow-xl transition-all",
+                            isCooldownActive
+                              ? "bg-slate-800 text-amber-300 border border-amber-500/40 cursor-not-allowed font-mono"
+                              : "bg-white text-slate-950 hover:bg-emerald-50 hover:scale-[1.02] active:scale-[0.98]"
+                          )}
                         >
-                          <Trophy className="h-5 w-5 text-emerald-600" />
-                          <span>
-                            {currentChapterMastery ? "আবার মাস্টারি পরীক্ষা দাও" : "অধ্যায় পরীক্ষা শুরু করো"}
-                          </span>
+                          {isCooldownActive ? (
+                            <>
+                              <Clock className="h-5 w-5 text-amber-400 shrink-0" />
+                              <span>অপেক্ষা: {formatTimer(cooldownRemainingSec)}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Trophy className="h-5 w-5 text-emerald-600 shrink-0" />
+                              <span>
+                                {currentChapterMastery ? "আবার মাস্টারি পরীক্ষা দাও" : "অধ্যায় পরীক্ষা শুরু করো"}
+                              </span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>

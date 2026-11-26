@@ -45,6 +45,16 @@ export function ProgressPage() {
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
+  const getGrade = (pct: number) => {
+    if (pct >= 80) return "A+";
+    if (pct >= 70) return "A";
+    if (pct >= 60) return "A-";
+    if (pct >= 50) return "B";
+    if (pct >= 40) return "C";
+    if (pct >= 33) return "D";
+    return "F";
+  };
+
   const trendData = useMemo(() => {
     return [...examHistory]
       .reverse()
@@ -181,25 +191,30 @@ export function ProgressPage() {
                           {item.chapter}
                         </h3>
 
-                        <div className="mt-3 grid grid-cols-3 gap-2 text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
                           <div>
                             <div className="text-slate-400 text-[10px]">সর্বোচ্চ স্কোর</div>
                             <div className="font-mono font-black text-sm text-emerald-600 dark:text-emerald-400">
-                              {item.bestPercentage}% ({item.bestScore}/{item.total})
+                              {item.bestPercentage}% ({getGrade(item.bestPercentage)})
                             </div>
                           </div>
                           <div>
-                            <div className="text-slate-400 text-[10px]">সর্বশেষ</div>
+                            <div className="text-slate-400 text-[10px]">সর্বশেষ ফলাফল</div>
                             <div className="font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
-                              {item.lastPercentage}%
+                              {item.lastScore}/{item.total} ({item.lastPercentage}%)
                             </div>
                           </div>
                           <div>
-                            <div className="text-slate-400 text-[10px]">মোট চেষ্টা</div>
+                            <div className="text-slate-400 text-[10px]">মোট পরীক্ষা</div>
                             <div className="font-mono font-bold text-sm text-slate-800 dark:text-slate-200">
                               {item.attempts} বার
                             </div>
                           </div>
+                        </div>
+
+                        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                          <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>সর্বশেষ তারিখ ও সময়: {format(item.lastDate, "dd MMM yyyy, hh:mm a")}</span>
                         </div>
                       </div>
 
@@ -213,6 +228,58 @@ export function ProgressPage() {
                     </div>
                   ))}
                 </div>
+
+                {/* Full Exam Timeline with Exact Date, Time & Results */}
+                {examHistory.length > 0 && (
+                  <div className="mt-8 bg-white dark:bg-slate-950 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                      <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                        <Target className="h-4 w-4 text-primary-600" />
+                        <span>সকল পরীক্ষার সময়সূচি ও ফলাফল (মোট {examHistory.length}টি পরীক্ষা)</span>
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("exams")}
+                        className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline"
+                      >
+                        বিস্তারিত গ্রাফ দেখুন &rarr;
+                      </button>
+                    </div>
+                    <div className="space-y-2.5">
+                      {examHistory.slice(0, 10).map((exam) => (
+                        <div
+                          key={exam.id}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 text-xs sm:text-sm"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 dark:text-white truncate">
+                              {exam.subject} {exam.chapter ? `• ${exam.chapter}` : ""}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                              তারিখ ও সময়: {format(exam.date, "dd MMM yyyy, hh:mm a")} • ব্যয়িত সময়: {formatTime(exam.timeTaken)}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
+                              {exam.score}/{exam.total}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-xs font-black font-mono ${
+                                exam.percentage >= 80
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                                  : exam.percentage >= 50
+                                  ? "bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                                  : "bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300"
+                              }`}
+                            >
+                              {exam.percentage}% ({getGrade(exam.percentage)})
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -313,7 +380,7 @@ export function ProgressPage() {
                           {exam.type === "model_test" ? "বোর্ড মডেল টেস্ট" : "অধ্যায় / প্র্যাকটিস পরীক্ষা"}
                         </span>
                         <span className="text-xs text-slate-500 dark:text-slate-400 font-medium font-mono">
-                          {format(exam.date, "MMM d, yyyy h:mm a")}
+                          {format(exam.date, "dd MMM yyyy, hh:mm a")}
                         </span>
                       </div>
 
@@ -330,7 +397,7 @@ export function ProgressPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">ফলাফল</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">ফলাফল ও গ্রেড</div>
                           <div
                             className={`text-lg font-bold font-mono ${
                               exam.percentage >= 80
@@ -342,7 +409,7 @@ export function ProgressPage() {
                                 : "text-red-600 dark:text-red-400"
                             }`}
                           >
-                            {exam.percentage}%
+                            {exam.percentage}% ({getGrade(exam.percentage)})
                           </div>
                         </div>
                         <div>
