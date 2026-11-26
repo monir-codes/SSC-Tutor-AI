@@ -62,6 +62,20 @@ export type Badge = {
   earnedAt: number;
 };
 
+export type ChapterMastery = {
+  subjectId: string;
+  subjectName: string;
+  chapter: string;
+  bestScore: number;
+  lastScore: number;
+  total: number;
+  bestPercentage: number;
+  lastPercentage: number;
+  attempts: number;
+  lastDate: number;
+  mastered: boolean;
+};
+
 interface UserState {
   chatSessions: Record<string, ChatSession>;
   examHistory: ExamResult[];
@@ -69,6 +83,7 @@ interface UserState {
   recentActivity: RecentActivity[];
   badges: Badge[];
   completedChapters: Record<string, boolean>;
+  chapterMastery: Record<string, ChapterMastery>;
   
   // Chat Actions
   createChatSession: (title: string, context?: { subject?: string; chapter?: string }) => string;
@@ -90,6 +105,15 @@ interface UserState {
 
   // Chapter Progress
   toggleChapterComplete: (subjectId: string, chapter: string) => void;
+  recordChapterExamResult: (params: {
+    subjectId: string;
+    subjectName: string;
+    chapter: string;
+    score: number;
+    total: number;
+    percentage: number;
+    timeTaken: number;
+  }) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -101,6 +125,7 @@ export const useUserStore = create<UserState>()(
       recentActivity: [],
       badges: [],
       completedChapters: {},
+      chapterMastery: {},
 
       createChatSession: (title, context?: { subject?: string; chapter?: string }) => {
         const id = uuidv4();
@@ -265,6 +290,92 @@ export const useUserStore = create<UserState>()(
               ...prev,
               [key]: !prev[key],
             },
+          };
+        });
+      },
+
+      recordChapterExamResult: ({ subjectId, subjectName, chapter, score, total, percentage, timeTaken }) => {
+        const key = `${subjectId}:${chapter}`;
+        set((state) => {
+          const prevMastery = state.chapterMastery || {};
+          const existing = prevMastery[key];
+          const bestPercentage = existing ? Math.max(existing.bestPercentage, percentage) : percentage;
+          const bestScore = existing ? Math.max(existing.bestScore, score) : score;
+          const mastered = bestPercentage >= 80;
+
+          const updatedMastery: Record<string, ChapterMastery> = {
+            ...prevMastery,
+            [key]: {
+              subjectId,
+              subjectName,
+              chapter,
+              bestScore,
+              lastScore: score,
+              total,
+              bestPercentage,
+              lastPercentage: percentage,
+              attempts: (existing?.attempts || 0) + 1,
+              lastDate: Date.now(),
+              mastered,
+            },
+          };
+
+          const newCompleted = { ...(state.completedChapters || {}) };
+          if (mastered) {
+            newCompleted[key] = true;
+          }
+
+          const newHistory = [
+            {
+              id: uuidv4(),
+              subject: subjectName,
+              chapter,
+              score,
+              total,
+              percentage,
+              timeTaken,
+              date: Date.now(),
+              type: 'practice' as const,
+            },
+            ...state.examHistory,
+          ];
+
+          let newBadges = [...(state.badges || [])];
+          const hasBadge = (id: string) => newBadges.some((b) => b.id === id);
+
+          if (newHistory.length === 1 && !hasBadge('early_bird')) {
+            newBadges.push({
+              id: 'early_bird',
+              name: 'প্রথম পদক্ষেপ (Early Bird)',
+              description: 'প্রথম অধ্যায় মাস্টারি পরীক্ষা সম্পন্ন করেছ।',
+              icon: 'Award',
+              earnedAt: Date.now(),
+            });
+          }
+          if (mastered && !hasBadge('chapter_master')) {
+            newBadges.push({
+              id: 'chapter_master',
+              name: 'অধ্যায় মাস্টার (80%+)',
+              description: 'যেকোনো অধ্যায়ের মাস্টারি পরীক্ষায় 80%+ নম্বর অর্জন করেছ।',
+              icon: 'Trophy',
+              earnedAt: Date.now(),
+            });
+          }
+          if (percentage === 100 && !hasBadge('perfect_score')) {
+            newBadges.push({
+              id: 'perfect_score',
+              name: '100% পারফেক্ট স্কোর',
+              description: 'অধ্যায় মাস্টারি পরীক্ষায় 100% নম্বর পেয়েছ!',
+              icon: 'Star',
+              earnedAt: Date.now(),
+            });
+          }
+
+          return {
+            chapterMastery: updatedMastery,
+            completedChapters: newCompleted,
+            examHistory: newHistory,
+            badges: newBadges,
           };
         });
       },

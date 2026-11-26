@@ -20,8 +20,15 @@ import {
   Search,
   ChevronRight,
   Landmark,
+  ShieldAlert,
+  Lock,
+  Trophy,
+  Clock,
+  XCircle,
+  AlertTriangle,
+  Flame,
+  BarChart3,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { useEffect, useState, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -121,24 +128,46 @@ const subjectsData: Record<string, SubjectEntry> = {
     ],
   },
   bangla: {
-    name: "Bangla (বাংলা)",
+    name: "Bangla (বাংলা 1ম ও 2য় পত্র)",
     code: "101",
     chapters: [
-      "গদ্যাংশ (Prose)",
-      "পদ্যাংশ (Poetry)",
-      "সহপাঠ (কাকতাড়ুয়া ও বহিপীর)",
-      "বাংলা ভাষার ব্যাকরণ",
-      "নির্মিতি (প্রবন্ধ, পত্র, সারাংশ)",
+      "গদ্যাংশ: সুভা ও বইপড়া",
+      "গদ্যাংশ: অভাগীর স্বর্গ ও পল্লীসাহিত্য",
+      "গদ্যাংশ: আম-আঁটির ভেঁপু ও মানুষ মুহম্মদ (স.)",
+      "গদ্যাংশ: নিমগাছ ও শিক্ষা ও মনুষ্যত্ব",
+      "গদ্যাংশ: প্রবাস বন্ধু, মমতাদি ও একাত্তরের দিনগুলি",
+      "গদ্যাংশ: সাহিত্যের রূপ ও রীতি",
+      "পদ্যাংশ: বঙ্গবাণী ও কপোতাক্ষ নদ",
+      "পদ্যাংশ: জীবন-সঙ্গীত ও জুতা-আবিষ্কার",
+      "পদ্যাংশ: ঝর্ণার গান, মানুষ ও সেইদিন এই মাঠ",
+      "পদ্যাংশ: পল্লিজননী, আশা ও আমি কোনো আগন্তুক নই",
+      "পদ্যাংশ: তোমাকে পাওয়ার জন্যে হে স্বাধীনতা ও আমার পরিচয়",
+      "পদ্যাংশ: স্বাধীনতা, এই শব্দটি কীভাবে আমাদের হলো",
+      "সহপাঠ: উপন্যাস — কাকতাড়ুয়া",
+      "সহপাঠ: নাটক — বহিপীর",
+      "বাংলা ব্যাকরণ: ধ্বনি, বর্ণ, সন্ধি ও সমাস",
+      "বাংলা ব্যাকরণ: উপসর্গ, প্রকৃতি-প্রত্যয়, কারক ও বিভক্তি",
+      "বাংলা ব্যাকরণ: বাক্য, বাচ্য, উক্তি ও বিরাম চিহ্ন",
+      "নির্মিতি: অনুচ্ছেদ, ভাবসম্প্রসারণ, পত্র ও প্রতিবেদন",
+      "নির্মিতি: প্রবন্ধ রচনা ও সারাংশ-সারমর্ম",
     ],
   },
   english: {
-    name: "English (ইংরেজি)",
+    name: "English (ইংরেজি 1ম ও 2য় পত্র)",
     code: "107",
     chapters: [
-      "English 1st Paper - Reading",
-      "English 1st Paper - Writing",
-      "English 2nd Paper - Grammar",
-      "English 2nd Paper - Composition",
+      "English 1st Paper: Seen Passage & Comprehension (Units 1–14)",
+      "English 1st Paper: Information Transfer & Summarizing",
+      "English 1st Paper: Matching & Rearranging Sentences",
+      "English 1st Paper: Paragraph, Completing Story & Graph/Chart",
+      "English 1st Paper: Informal Letter, Email & Dialogue",
+      "English 2nd Paper: Gap Filling (With Clues & Without Clues)",
+      "English 2nd Paper: Right Form of Verbs & Tense",
+      "English 2nd Paper: Narration (Direct & Indirect Speech)",
+      "English 2nd Paper: Changing Sentences (Transformation)",
+      "English 2nd Paper: Completing Sentences & Connectors",
+      "English 2nd Paper: Suffix-Prefix, Tag Questions & Punctuation",
+      "English 2nd Paper: CV with Cover Letter, Formal Letter & Composition",
     ],
   },
   math: {
@@ -313,16 +342,27 @@ const subjectsData: Record<string, SubjectEntry> = {
   },
 };
 
+interface ChapterMCQ {
+  id: string;
+  question: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+}
+
 interface ChapterGuideData {
   chapterTitle: string;
   subjectName: string;
+  vviTopics?: { topic: string; priority: string; mustKnow: string }[];
   overview: string;
   keyPoints: { title: string; explanation: string }[];
   formulasOrRules: string[];
+  commonMistakes?: string[];
   knowledgeQuestions: { q: string; a: string; boardHint?: string }[];
   comprehensionQuestions: { q: string; a: string; boardHint?: string }[];
   cqStrategy: string;
   mcqTricks: string[];
+  practiceMcqs?: ChapterMCQ[];
 }
 
 export function SubjectPage() {
@@ -330,8 +370,15 @@ export function SubjectPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const subject = subjectsData[subjectId || ""];
 
-  const { addRecentActivity, addBookmark, bookmarks, completedChapters = {}, toggleChapterComplete } =
-    useUserStore();
+  const {
+    addRecentActivity,
+    addBookmark,
+    bookmarks,
+    completedChapters = {},
+    chapterMastery = {},
+    toggleChapterComplete,
+    recordChapterExamResult,
+  } = useUserStore();
 
   const url = `/subjects/${subjectId}`;
   const isBookmarked = bookmarks.some((b) => b.url === url);
@@ -345,6 +392,15 @@ export function SubjectPage() {
   const [activeTab, setActiveTab] = useState<"all" | "notes" | "qa" | "tips">("all");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
+  // Locked Focus Chapter Mastery Exam State
+  const [isExamOpen, setIsExamOpen] = useState(false);
+  const [examQuestions, setExamQuestions] = useState<ChapterMCQ[]>([]);
+  const [examAnswers, setExamAnswers] = useState<Record<string, string>>({});
+  const [examSubmitted, setExamSubmitted] = useState(false);
+  const [examStartTime, setExamStartTime] = useState<number>(0);
+  const [examTimeElapsed, setExamTimeElapsed] = useState<number>(0);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+
   const guidePrintRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -357,7 +413,49 @@ export function SubjectPage() {
     }
   }, [subjectId, subject, addRecentActivity, url]);
 
-  const getCacheKey = (subId: string, chap: string) => `ssc_guide_v1_${subId}_${chap}`;
+  // Strict Back-Button & Tab-Close Lock while Exam is Active & Unsubmitted
+  useEffect(() => {
+    if (!isExamOpen || examSubmitted) return;
+
+    window.history.pushState({ lockedChapterExam: true }, "");
+
+    const handlePopState = () => {
+      window.history.pushState({ lockedChapterExam: true }, "");
+      toast.warning("🔒 পরীক্ষা চলমান! উত্তর জমা (Submit) বা বাতিল (Cancel) না করে পেছনে যাওয়া যাবে না।");
+    };
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.body.style.overflow = "hidden";
+
+    const timer = setInterval(() => {
+      setExamTimeElapsed((prev) => prev + 1);
+    }, 1000);
+
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.body.style.overflow = "unset";
+      clearInterval(timer);
+    };
+  }, [isExamOpen, examSubmitted]);
+
+  // Keep body locked on result screen too until user explicitly closes
+  useEffect(() => {
+    if (isExamOpen && examSubmitted) {
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = "unset";
+      };
+    }
+  }, [isExamOpen, examSubmitted]);
+
+  const getCacheKey = (subId: string, chap: string) => `ssc_guide_v2_${subId}_${chap}`;
 
   const loadChapterGuide = async (chapterName: string, forceRefresh = false) => {
     if (!subject || !subjectId) return;
@@ -408,7 +506,6 @@ export function SubjectPage() {
     }
   };
 
-  // Load initial chapter if specified in URL, or auto-load Chapter 1 on desktop
   useEffect(() => {
     if (!subject) return;
     if (initialChapter && subject.chapters.includes(initialChapter)) {
@@ -427,6 +524,85 @@ export function SubjectPage() {
       });
       toast.success("বিষয়টি বুকমার্ক করা হয়েছে!");
     }
+  };
+
+  const handleStartLockedExam = async () => {
+    if (!guideData || !selectedChapter || !subject) return;
+
+    let mcqs = guideData.practiceMcqs || [];
+    if (mcqs.length < 4) {
+      // Fallback: fetch chapter MCQs cleanly if older guide lacked practiceMcqs
+      const toastId = toast.loading("অধ্যায় মাস্টারি পরীক্ষার প্রশ্ন প্রস্তুত হচ্ছে...");
+      try {
+        const res = await fetch("/api/practice/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subject: subject.name,
+            chapter: selectedChapter,
+            difficulty: "Board Standard",
+            questionType: "MCQ",
+            count: 8,
+          }),
+        });
+        const data = await res.json();
+        if (Array.isArray(data.questions) && data.questions.length > 0) {
+          mcqs = data.questions.map((q: any, idx: number) => ({
+            id: q.id || `q-${idx}`,
+            question: q.text || q.question,
+            options: q.options || [],
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation || "",
+          }));
+          toast.dismiss(toastId);
+        } else {
+          throw new Error("প্রশ্ন পাওয়া যায়নি।");
+        }
+      } catch {
+        toast.error("পরীক্ষার প্রশ্ন লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।", { id: toastId });
+        return;
+      }
+    }
+
+    setExamQuestions(mcqs);
+    setExamAnswers({});
+    setExamSubmitted(false);
+    setShowCancelConfirm(false);
+    setExamStartTime(Date.now());
+    setExamTimeElapsed(0);
+    setIsExamOpen(true);
+  };
+
+  const handleSubmitLockedExam = () => {
+    if (!selectedChapter || !subject || !subjectId || examQuestions.length === 0) return;
+
+    const correctCount = examQuestions.filter((q) => examAnswers[q.id] === q.correctAnswer).length;
+    const total = examQuestions.length;
+    const percentage = Math.round((correctCount / total) * 100);
+    const timeTaken = Math.max(1, Math.floor((Date.now() - examStartTime) / 1000));
+
+    recordChapterExamResult({
+      subjectId,
+      subjectName: subject.name,
+      chapter: selectedChapter,
+      score: correctCount,
+      total,
+      percentage,
+      timeTaken,
+    });
+
+    setExamSubmitted(true);
+    if (percentage >= 80) {
+      toast.success(`দারুণ! আপনি ${percentage}% পেয়ে এই অধ্যায়টি মাস্টার করেছেন!`);
+    } else {
+      toast.info(`আপনার স্কোর ${percentage}%। ৮০%+ পেতে ভুল উত্তরগুলো দেখে আরেকবার পরীক্ষা দিন।`);
+    }
+  };
+
+  const handleCloseLockedExam = () => {
+    setIsExamOpen(false);
+    setExamSubmitted(false);
+    setShowCancelConfirm(false);
   };
 
   const handleDownloadPDF = async () => {
@@ -485,10 +661,23 @@ export function SubjectPage() {
   const totalChapters = subject.chapters.length;
   const completedCount = subject.chapters.filter((ch) => completedChapters[`${subjectId}:${ch}`]).length;
   const progressPct = Math.round((completedCount / totalChapters) * 100);
+  const currentChapterMastery = selectedChapter
+    ? chapterMastery[`${subjectId}:${selectedChapter}`]
+    : undefined;
 
   const filteredChapters = subject.chapters.filter((ch) =>
     ch.toLowerCase().includes(chapterSearch.toLowerCase())
   );
+
+  const examCorrectCount = examQuestions.filter((q) => examAnswers[q.id] === q.correctAnswer).length;
+  const examPercentage =
+    examQuestions.length > 0 ? Math.round((examCorrectCount / examQuestions.length) * 100) : 0;
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${s < 10 ? "0" : ""}${s}`;
+  };
 
   const jsonLd = [
     {
@@ -504,7 +693,7 @@ export function SubjectPage() {
       "@context": "https://schema.org",
       "@type": "Course",
       name: `SSC ${subject.name}`,
-      description: `Chapter-wise digital study guide, formulas, board Q&A, and printable notes for SSC ${subject.name}.`,
+      description: `Chapter-wise digital study guide, V.V.I topics, board Q&A, locked mastery exam, and printable A4 PDF notes for SSC ${subject.name}.`,
       provider: {
         "@type": "EducationalOrganization",
         name: "SSC Tutor AI",
@@ -524,11 +713,244 @@ export function SubjectPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-6 sm:py-10 transition-colors font-bn">
       <SEO
-        title={`SSC ${subject.name} | ডিজিটাল গাইড বই ও প্রশ্ন সমাধান — SSC Tutor AI`}
-        description={`এসএসসি ${subject.name} বিষয়ের প্রতিটি অধ্যায়ের সহজ ডিজিটাল গাইড, সূত্র, জ্ঞানমূলক ও অনুধাবনমূলক প্রশ্নোত্তর এবং প্রিন্টযোগ্য A4 PDF কপি।`}
+        title={`SSC ${subject.name} | ডিজিটাল গাইড বই ও প্রস্তুতি পরীক্ষা — SSC Tutor AI`}
+        description={`এসএসসি ${subject.name} বিষয়ের সব অধ্যায়ের গুরুত্বপূর্ণ V.V.I টপিক, সহজ ডিজিটাল গাইড, অধ্যায়ভিত্তিক পরীক্ষা ও প্রিন্টযোগ্য A4 PDF।`}
         href={url}
         jsonLd={jsonLd}
       />
+
+      {/* LOCKED FOCUS CHAPTER MASTERY EXAM OVERLAY (NO BACK WITHOUT SUBMIT OR CANCEL) */}
+      {isExamOpen && (
+        <div className="fixed inset-0 z-[100] bg-slate-50 dark:bg-slate-950 flex flex-col overflow-hidden">
+          {/* Locked Exam Header */}
+          <div className="shrink-0 bg-slate-900 text-white border-b border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-md">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-amber-300 uppercase tracking-wide">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span>{examSubmitted ? "পরীক্ষার ফলাফল ও বিশ্লেষণ" : "লকড মাস্টারি পরীক্ষা (লক্ষ্য 80%+)"}</span>
+              </div>
+              <h2 className="text-sm sm:text-base font-black truncate mt-0.5">{selectedChapter}</h2>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              {!examSubmitted ? (
+                <>
+                  <div className="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold text-emerald-400 border border-slate-700">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>{formatTimer(examTimeElapsed)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelConfirm(true)}
+                    className="px-3 py-1.5 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-bold transition-colors"
+                  >
+                    বাতিল করো
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCloseLockedExam}
+                  className="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  গাইডে ফিরে যাও
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Cancel Confirmation Modal */}
+          {showCancelConfirm && !examSubmitted && (
+            <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+                <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400 font-bold text-base mb-2">
+                  <AlertTriangle className="h-5 w-5 shrink-0" />
+                  <span>পরীক্ষা বাতিল করবেন?</span>
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-5">
+                  আপনি এখনো উত্তর জমা দেননি। এখন বের হয়ে গেলে বর্তমান পরীক্ষার উত্তরগুলো সংরক্ষিত হবে না।
+                </p>
+                <div className="flex items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelConfirm(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-bold"
+                  >
+                    পরীক্ষা চালিয়ে যাই
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCloseLockedExam}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold"
+                  >
+                    হ্যাঁ, বাতিল করো
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Scrollable Exam Body */}
+          <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-6">
+            <div className="mx-auto max-w-3xl space-y-6 pb-10">
+              {!examSubmitted ? (
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 p-3.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+                  <span>
+                    সকল প্রশ্নের উত্তর দিয়ে <strong>জমা দিন</strong>। ৮০%+ পেলে অধ্যায়টি স্বয়ংক্রিয়ভাবে মাস্টার্ড হিসেবে সেভ হবে।
+                  </span>
+                  <span className="font-mono font-bold shrink-0">
+                    {Object.keys(examAnswers).length}/{examQuestions.length}
+                  </span>
+                </div>
+              ) : (
+                /* Result Summary Banner */
+                <div
+                  className={cn(
+                    "rounded-2xl p-6 text-white shadow-lg",
+                    examPercentage >= 80
+                      ? "bg-gradient-to-br from-emerald-600 to-teal-700"
+                      : "bg-gradient-to-br from-amber-600 to-red-700"
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full mb-2">
+                        {examPercentage >= 80 ? (
+                          <>
+                            <Trophy className="h-3.5 w-3.5" />
+                            <span>মিশন সফল! অধ্যায় মাস্টার্ড</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertTriangle className="h-3.5 w-3.5" />
+                            <span>আরও অনুশীলন প্রয়োজন (লক্ষ্য 80%+)</span>
+                          </>
+                        )}
+                      </div>
+                      <h3 className="text-2xl sm:text-3xl font-black font-mono">
+                        স্কোর: {examCorrectCount} / {examQuestions.length} ({examPercentage}%)
+                      </h3>
+                      <p className="text-sm text-white/90 mt-1">
+                        {examPercentage >= 80
+                          ? "অসাধারণ! আপনার ফলাফল আপনার ব্রাউজারে স্থায়ীভাবে সংরক্ষণ করা হয়েছে।"
+                          : "খারাপ ফলাফল এড়াতে নিচের ভুল প্রশ্নগুলোর সঠিক উত্তর ও ব্যাখ্যা এখনই মুখস্থ করে আরেকবার পরীক্ষা দিন।"}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExamAnswers({});
+                          setExamSubmitted(false);
+                          setExamStartTime(Date.now());
+                          setExamTimeElapsed(0);
+                        }}
+                        className="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-slate-100 transition-colors"
+                      >
+                        আবার পরীক্ষা দাও
+                      </button>
+                      <Link
+                        to="/progress"
+                        onClick={handleCloseLockedExam}
+                        className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs text-center transition-colors"
+                      >
+                        সকল অগ্রগতি দেখো &rarr;
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Questions List */}
+              {examQuestions.map((q, qIdx) => {
+                const selected = examAnswers[q.id];
+                return (
+                  <div
+                    key={q.id || qIdx}
+                    className="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs"
+                  >
+                    <div className="flex items-start gap-2.5 mb-4">
+                      <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0 mt-0.5">
+                        {qIdx + 1}
+                      </span>
+                      <div className={cn(markdownClasses, "font-bold text-slate-900 dark:text-white")}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                          {q.question}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {q.options.map((opt, oIdx) => {
+                        const isPicked = selected === opt;
+                        const isCorrect = examSubmitted && opt === q.correctAnswer;
+                        const isWrongPicked = examSubmitted && isPicked && opt !== q.correctAnswer;
+
+                        return (
+                          <button
+                            key={oIdx}
+                            type="button"
+                            disabled={examSubmitted}
+                            onClick={() => setExamAnswers((prev) => ({ ...prev, [q.id]: opt }))}
+                            className={cn(
+                              "w-full text-left px-4 py-3 rounded-xl border text-sm font-medium transition-all flex items-center justify-between gap-3",
+                              isCorrect
+                                ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold ring-1 ring-emerald-500"
+                                : isWrongPicked
+                                ? "border-red-500 bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-200 ring-1 ring-red-500"
+                                : isPicked
+                                ? "border-primary-600 bg-primary-50 dark:bg-primary-950/60 text-primary-800 dark:text-primary-200 font-bold ring-1 ring-primary-500"
+                                : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700"
+                            )}
+                          >
+                            <span>{opt}</span>
+                            {isCorrect && <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />}
+                            {isWrongPicked && <XCircle className="h-5 w-5 text-red-600 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {examSubmitted && q.explanation && (
+                      <div className="mt-4 rounded-xl bg-slate-50 dark:bg-slate-950 p-3.5 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400 block mb-1">
+                          সঠিক ব্যাখ্যা (মুখস্থ করে নিন):
+                        </span>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                          {q.explanation}
+                        </ReactMarkdown>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {!examSubmitted && (
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCancelConfirm(true)}
+                    className="w-full sm:w-auto px-5 py-3.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    পরীক্ষা বাতিল করো
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Object.keys(examAnswers).length < examQuestions.length}
+                    onClick={handleSubmitLockedExam}
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg disabled:opacity-40 transition-all"
+                  >
+                    {Object.keys(examAnswers).length < examQuestions.length
+                      ? `সবগুলো উত্তর দিন (${Object.keys(examAnswers).length}/${examQuestions.length})`
+                      : "উত্তর জমা দিন ও ফলাফল দেখুন"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         {/* Top Back Link & Actions */}
@@ -541,7 +963,15 @@ export function SubjectPage() {
             <span>সকল বিষয় ও গাইড</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link
+              to="/progress"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-primary-600 transition-colors"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-emerald-600" />
+              <span>আমার অগ্রগতি</span>
+            </Link>
+
             <a
               href="https://nctb.gov.bd"
               target="_blank"
@@ -577,7 +1007,7 @@ export function SubjectPage() {
                   Subject Code: {subject.code}
                 </span>
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {totalChapters}টি অধ্যায় • ডিজিটাল গাইড ও প্রিন্ট কপি
+                  সকল {totalChapters}টি অধ্যায় • ডিজিটাল গাইড ও প্রিন্ট কপি
                 </span>
               </div>
               <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
@@ -588,7 +1018,7 @@ export function SubjectPage() {
             {/* Syllabus Completion Progress Meter */}
             <div className="w-full md:w-72 bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center justify-between text-xs font-bold mb-1.5">
-                <span className="text-slate-700 dark:text-slate-300">অধ্যায় প্রস্তুতি অগ্রগতি</span>
+                <span className="text-slate-700 dark:text-slate-300">অধ্যায় মাস্টারি অগ্রগতি</span>
                 <span className="text-emerald-600 dark:text-emerald-400 font-mono">
                   {completedCount}/{totalChapters} ({progressPct}%)
                 </span>
@@ -605,7 +1035,7 @@ export function SubjectPage() {
 
         {/* Main Split Workspace: Left Chapter Index, Right Digital Guide Reader */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Chapter List Panel (On mobile hidden while viewing an open chapter guide) */}
+          {/* Chapter List Panel */}
           <div
             className={cn(
               "no-print lg:col-span-4 space-y-3",
@@ -618,7 +1048,7 @@ export function SubjectPage() {
                   <BookOpen className="h-4 w-4 text-primary-600" />
                   <span>অধ্যায় সূচিপত্র</span>
                 </h2>
-                <span className="text-[11px] text-slate-400">গাইড খুলতে ক্লিক করো</span>
+                <span className="text-[11px] text-slate-400">সব অধ্যায় অন্তর্ভুক্ত</span>
               </div>
 
               {subject.chapters.length > 6 && (
@@ -638,7 +1068,9 @@ export function SubjectPage() {
                 {filteredChapters.map((chapter) => {
                   const realIdx = subject.chapters.indexOf(chapter);
                   const isSelected = selectedChapter === chapter;
-                  const isDone = !!completedChapters[`${subjectId}:${chapter}`];
+                  const key = `${subjectId}:${chapter}`;
+                  const isDone = !!completedChapters[key];
+                  const mastery = chapterMastery[key];
 
                   return (
                     <div
@@ -669,9 +1101,23 @@ export function SubjectPage() {
                         className="flex-1 text-left min-w-0 flex items-center justify-between gap-2 group"
                       >
                         <div className="min-w-0">
-                          <span className="text-[11px] font-mono font-bold text-primary-600 dark:text-primary-400 block">
-                            অধ্যায় {realIdx + 1}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-mono font-bold text-primary-600 dark:text-primary-400">
+                              অধ্যায় {realIdx + 1}
+                            </span>
+                            {mastery && (
+                              <span
+                                className={cn(
+                                  "text-[10px] font-mono font-bold px-1.5 py-0.2 rounded",
+                                  mastery.mastered
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                )}
+                              >
+                                {mastery.bestPercentage}%
+                              </span>
+                            )}
+                          </div>
                           <span
                             className={cn(
                               "text-sm font-semibold block truncate",
@@ -725,18 +1171,18 @@ export function SubjectPage() {
                   যেকোনো অধ্যায় নির্বাচন করো
                 </h3>
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
-                  বাম পাশের সূচিপত্র থেকে অধ্যায় বেছে নিলেই সহজ ভাষায় সম্পূর্ণ ডিজিটাল গাইড, সূত্র, ক ও খ বোর্ড প্রশ্নোত্তর এবং A4 প্রিন্ট/PDF কপি পেয়ে যাবে।
+                  বাম পাশের সূচিপত্র থেকে অধ্যায় বেছে নিলেই গুরুত্বপূর্ণ V.V.I টপিক, সূত্র, বোর্ড প্রশ্নোত্তর, A4 PDF কপি এবং পড়া শেষে অধ্যায় মাস্টারি পরীক্ষা দিতে পারবে।
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
-                {/* Action Toolbar (Read Tabs, Print, PDF, AI Tutor, Practice) */}
+                {/* Action Toolbar */}
                 <div className="no-print rounded-2xl bg-white dark:bg-slate-950 p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {[
                         { id: "all", label: "পূর্ণ গাইড" },
-                        { id: "notes", label: "সারাংশ ও সূত্র" },
+                        { id: "notes", label: "গুরুত্বপূর্ণ ও সূত্র" },
                         { id: "qa", label: "ক ও খ প্রশ্নোত্তর" },
                         { id: "tips", label: "CQ ও MCQ টিপস" },
                       ].map((tab) => (
@@ -760,7 +1206,7 @@ export function SubjectPage() {
                         type="button"
                         onClick={() => loadChapterGuide(selectedChapter, true)}
                         disabled={isLoadingGuide}
-                        title="গাইডটি নতুন করে জেনারেট করো"
+                        title="গাইডটি নতুন করে আপডেট করো"
                         className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
                       >
                         <RotateCcw className={cn("h-4 w-4", isLoadingGuide && "animate-spin")} />
@@ -792,8 +1238,18 @@ export function SubjectPage() {
                     </div>
                   </div>
 
-                  {/* World-Class Tutor Quick Study Bridges */}
+                  {/* Quick Study Bridges + Instant Exam Launcher */}
                   <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!guideData || isLoadingGuide}
+                      onClick={handleStartLockedExam}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-primary-600 hover:from-indigo-700 hover:to-primary-700 text-white text-xs font-black shadow-sm disabled:opacity-40 transition-all"
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>পড়া শেষে পরীক্ষা দাও</span>
+                    </button>
+
                     <Link
                       to={`/tutor?subject=${encodeURIComponent(subject.name)}&chapter=${encodeURIComponent(
                         selectedChapter
@@ -804,16 +1260,6 @@ export function SubjectPage() {
                     >
                       <Bot className="h-3.5 w-3.5" />
                       <span>টিউটরের কাছে বোঝো</span>
-                    </Link>
-
-                    <Link
-                      to={`/practice?subject=${encodeURIComponent(subjectId || "physics")}&chapter=${encodeURIComponent(
-                        selectedChapter
-                      )}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold hover:bg-amber-100 transition-colors"
-                    >
-                      <BrainCircuit className="h-3.5 w-3.5" />
-                      <span>এই অধ্যায়ের কুইজ দাও</span>
                     </Link>
 
                     <Link
@@ -831,10 +1277,10 @@ export function SubjectPage() {
                   <div className="rounded-2xl bg-white dark:bg-slate-950 p-10 sm:p-14 text-center border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center justify-center min-h-[360px]">
                     <Loader2 className="h-10 w-10 text-primary-600 animate-spin mb-4" />
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                      &ldquo;{selectedChapter}&rdquo; অধ্যায়ের ডিজিটাল গাইড তৈরি হচ্ছে...
+                      &ldquo;{selectedChapter}&rdquo; অধ্যায়ের পূর্ণাঙ্গ গাইড ও পরীক্ষা প্রস্তুত হচ্ছে...
                     </h3>
                     <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
-                      সহজ সারাংশ, সূত্র, বোর্ড পরীক্ষার ক ও খ প্রশ্নোত্তর এবং শর্টকাট টিপস সাজানো হচ্ছে। একবার লোড হলে এটি অফলাইনের মতো দ্রুত খুলবে!
+                      সবচেয়ে গুরুত্বপূর্ণ V.V.I টপিক, সূত্র, বোর্ড ক ও খ প্রশ্নোত্তর এবং মুখস্থ যাচাই পরীক্ষা লোড হচ্ছে।
                     </p>
                   </div>
                 )}
@@ -856,254 +1302,370 @@ export function SubjectPage() {
 
                 {/* Printable Authentic Guide Book Document */}
                 {!isLoadingGuide && guideData && (
-                  <div
-                    id="ssc-chapter-guide"
-                    ref={guidePrintRef}
-                    className="relative rounded-2xl bg-white dark:bg-slate-950 p-5 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
-                  >
-                    {/* Subtle Watermark */}
-                    <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.04]">
-                      <span className="font-sans text-4xl sm:text-6xl font-black tracking-widest -rotate-12 text-slate-900 dark:text-white">
-                        SSC TUTOR AI
-                      </span>
-                    </div>
+                  <>
+                    <div
+                      id="ssc-chapter-guide"
+                      ref={guidePrintRef}
+                      className="relative rounded-2xl bg-white dark:bg-slate-950 p-5 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
+                    >
+                      {/* Subtle Watermark */}
+                      <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.04]">
+                        <span className="font-sans text-4xl sm:text-6xl font-black tracking-widest -rotate-12 text-slate-900 dark:text-white">
+                          SSC TUTOR AI
+                        </span>
+                      </div>
 
-                    {/* Guide Header */}
-                    <div className="relative z-10 pb-5 mb-6 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">
-                          <span className="uppercase tracking-wider font-sans">
-                            SSC DIGITAL GUIDE BOOK • CODE {subject.code}
-                          </span>
+                      {/* Guide Header */}
+                      <div className="relative z-10 pb-5 mb-6 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">
+                            <span className="uppercase tracking-wider font-sans">
+                              SSC DIGITAL GUIDE BOOK • CODE {subject.code}
+                            </span>
+                          </div>
+                          <h2 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white leading-snug">
+                            {selectedChapter}
+                          </h2>
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                            বিষয়: {subject.name} • এনসিটিবি কারিকুলাম ও বোর্ড পরীক্ষা নির্দেশিকা
+                          </p>
                         </div>
-                        <h2 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white leading-snug">
-                          {selectedChapter}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                          বিষয়: {subject.name} • এনসিটিবি কারিকুলাম ও বোর্ড পরীক্ষা নির্দেশিকা
-                        </p>
+
+                        <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                          ssc-tutor-ai.vercel.app
+                        </div>
                       </div>
 
-                      <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                        ssc-tutor-ai.vercel.app
-                      </div>
-                    </div>
-
-                    <div className="relative z-10 space-y-7">
-                      {/* Section 1: Overview & Key Points & Formulas */}
-                      {(activeTab === "all" || activeTab === "notes") && (
-                        <>
-                          <section>
-                            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                              <Sparkles className="h-4 w-4 text-primary-600 shrink-0" />
-                              <span>অধ্যায়ের মূল কথা ও সহজ সারাংশ</span>
-                            </h3>
-                            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800">
-                              <div className={markdownClasses}>
-                                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-                                  {guideData.overview}
-                                </ReactMarkdown>
-                              </div>
-                            </div>
-                          </section>
-
-                          {guideData.formulasOrRules?.length > 0 && (
-                            <section>
-                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <Calculator className="h-4 w-4 text-emerald-600 shrink-0" />
-                                <span>এক নজরে গুরুত্বপূর্ণ সূত্র ও মূল নিয়মাবলি</span>
-                              </h3>
-                              <div className="grid grid-cols-1 gap-2.5">
-                                {guideData.formulasOrRules.map((item, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="flex items-start gap-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 border border-emerald-200/70 dark:border-emerald-800/50"
-                                  >
-                                    <span className="font-mono text-xs font-black bg-emerald-600 text-white h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5">
-                                      {idx + 1}
-                                    </span>
-                                    <div className={markdownClasses}>
-                                      <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                      >
-                                        {item}
-                                      </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </section>
-                          )}
-
-                          {guideData.keyPoints?.length > 0 && (
-                            <section>
-                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <BookOpen className="h-4 w-4 text-primary-600 shrink-0" />
-                                <span>টপিকভিত্তিক সহজ ব্যাখ্যা ও সংজ্ঞা</span>
-                              </h3>
-                              <div className="space-y-3">
-                                {guideData.keyPoints.map((kp, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="rounded-xl bg-white dark:bg-slate-900/50 p-4 border border-slate-200 dark:border-slate-800"
-                                  >
-                                    <h4 className="font-bold text-sm sm:text-base text-primary-700 dark:text-primary-400 mb-1.5">
-                                      {idx + 1}. {kp.title}
-                                    </h4>
-                                    <div className={markdownClasses}>
-                                      <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                      >
-                                        {kp.explanation}
-                                      </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </section>
-                          )}
-                        </>
-                      )}
-
-                      {/* Section 2: Knowledge (ক) & Comprehension (খ) Q&A */}
-                      {(activeTab === "all" || activeTab === "qa") && (
-                        <>
-                          {guideData.knowledgeQuestions?.length > 0 && (
-                            <section>
-                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <Award className="h-4 w-4 text-amber-600 shrink-0" />
-                                <span>বোর্ড পরীক্ষার গুরুত্বপূর্ণ জ্ঞানমূলক (ক - 1 নম্বর)</span>
-                              </h3>
-                              <div className="space-y-3">
-                                {guideData.knowledgeQuestions.map((item, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
-                                  >
-                                    <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
-                                      <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                                        প্রশ্ন {idx + 1}: {item.q}
-                                      </p>
-                                      {item.boardHint && (
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
-                                          {item.boardHint}
+                      <div className="relative z-10 space-y-7">
+                        {/* Section 1: V.V.I Highlighted Topics + Overview + Key Points + Formulas */}
+                        {(activeTab === "all" || activeTab === "notes") && (
+                          <>
+                            {/* MUST-KNOW V.V.I TOPICS BOX */}
+                            {guideData.vviTopics && guideData.vviTopics.length > 0 && (
+                              <section className="rounded-2xl bg-gradient-to-br from-rose-50 via-amber-50/70 to-white dark:from-rose-950/30 dark:via-amber-950/20 dark:to-slate-900 p-4 sm:p-5 border-2 border-amber-300/80 dark:border-amber-700/60 shadow-xs">
+                                <h3 className="text-base sm:text-lg font-black text-rose-800 dark:text-rose-300 flex items-center gap-2 mb-3.5">
+                                  <Flame className="h-5 w-5 text-rose-600 shrink-0" />
+                                  <span>পরীক্ষায় নিশ্চিত আসার মতো গুরুত্বপূর্ণ বিষয়বস্তু (Must-Know V.V.I)</span>
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  {guideData.vviTopics.map((vvi, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="rounded-xl bg-white/95 dark:bg-slate-950/90 p-3.5 border border-amber-200/80 dark:border-amber-800/50 shadow-xs"
+                                    >
+                                      <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                                        <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                                          {idx + 1}. {vvi.topic}
                                         </span>
-                                      )}
-                                    </div>
-                                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pl-2 border-l-2 border-emerald-500">
-                                      <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                      >
-                                        {`**উত্তর:** ${item.a}`}
-                                      </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </section>
-                          )}
-
-                          {guideData.comprehensionQuestions?.length > 0 && (
-                            <section>
-                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <FileText className="h-4 w-4 text-indigo-600 shrink-0" />
-                                <span>গুরুত্বপূর্ণ অনুধাবনমূলক প্রশ্নোত্তর (খ - 2 নম্বর)</span>
-                              </h3>
-                              <div className="space-y-3">
-                                {guideData.comprehensionQuestions.map((item, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
-                                  >
-                                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-                                      <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                                        প্রশ্ন {idx + 1}: {item.q}
-                                      </p>
-                                      {item.boardHint && (
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 shrink-0">
-                                          {item.boardHint}
+                                        <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+                                          {vvi.priority || "★★★ 100% V.V.I"}
                                         </span>
-                                      )}
+                                      </div>
+                                      <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {vvi.mustKnow}
+                                        </ReactMarkdown>
+                                      </div>
                                     </div>
-                                    <div className={cn(markdownClasses, "pl-3 border-l-2 border-indigo-500")}>
-                                      <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                      >
-                                        {item.a}
-                                      </ReactMarkdown>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </section>
-                          )}
-                        </>
-                      )}
+                                  ))}
+                                </div>
+                              </section>
+                            )}
 
-                      {/* Section 3: CQ Strategy & MCQ Tricks */}
-                      {(activeTab === "all" || activeTab === "tips") && (
-                        <>
-                          {guideData.cqStrategy && (
                             <section>
                               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <BrainCircuit className="h-4 w-4 text-primary-600 shrink-0" />
-                                <span>সৃজনশীল (গ ও ঘ) পূর্ণ নম্বর পাওয়ার কৌশল</span>
+                                <Sparkles className="h-4 w-4 text-primary-600 shrink-0" />
+                                <span>অধ্যায়ের মূল কথা ও সহজ সারাংশ</span>
                               </h3>
-                              <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 p-4 border border-blue-200/70 dark:border-blue-800/50">
+                              <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800">
                                 <div className={markdownClasses}>
                                   <ReactMarkdown
                                     remarkPlugins={[remarkGfm, remarkMath]}
                                     rehypePlugins={[rehypeKatex]}
                                   >
-                                    {guideData.cqStrategy}
+                                    {guideData.overview}
                                   </ReactMarkdown>
                                 </div>
                               </div>
                             </section>
-                          )}
 
-                          {guideData.mcqTricks?.length > 0 && (
-                            <section>
-                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
-                                <Lightbulb className="h-4 w-4 text-amber-500 shrink-0" />
-                                <span>বহুনির্বাচনি (MCQ) শর্টকাট টিপস ও সতর্কতা</span>
-                              </h3>
-                              <ul className="space-y-2">
-                                {guideData.mcqTricks.map((tip, idx) => (
-                                  <li
-                                    key={idx}
-                                    className="flex items-start gap-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 p-3.5 border border-amber-200/70 dark:border-amber-800/50 text-sm text-slate-800 dark:text-slate-200"
-                                  >
-                                    <span className="font-bold text-amber-600 shrink-0">★</span>
-                                    <div className={markdownClasses}>
-                                      <ReactMarkdown
-                                        remarkPlugins={[remarkGfm, remarkMath]}
-                                        rehypePlugins={[rehypeKatex]}
-                                      >
-                                        {tip}
-                                      </ReactMarkdown>
+                            {guideData.formulasOrRules?.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <Calculator className="h-4 w-4 text-emerald-600 shrink-0" />
+                                  <span>এক নজরে গুরুত্বপূর্ণ সূত্র ও মূল নিয়মাবলি (ঠাডা মুখস্থ)</span>
+                                </h3>
+                                <div className="grid grid-cols-1 gap-2.5">
+                                  {guideData.formulasOrRules.map((item, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="flex items-start gap-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 border border-emerald-200/70 dark:border-emerald-800/50"
+                                    >
+                                      <span className="font-mono text-xs font-black bg-emerald-600 text-white h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5">
+                                        {idx + 1}
+                                      </span>
+                                      <div className={markdownClasses}>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {item}
+                                        </ReactMarkdown>
+                                      </div>
                                     </div>
-                                  </li>
-                                ))}
-                              </ul>
-                            </section>
-                          )}
-                        </>
-                      )}
+                                  ))}
+                                </div>
+                              </section>
+                            )}
 
-                      {/* Official Guide Watermark & Copyright Attribution Footer */}
-                      <div className="pt-5 mt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
-                        <span>
-                          SSC TUTOR AI • এনসিটিবি সিলেবাসভিত্তিক ফ্রি ডিজিটাল গাইড সংস্করণ
-                        </span>
-                        <span className="font-mono">ssc-tutor-ai.vercel.app</span>
+                            {guideData.keyPoints?.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <BookOpen className="h-4 w-4 text-primary-600 shrink-0" />
+                                  <span>টপিকভিত্তিক সহজ ব্যাখ্যা ও সংজ্ঞা</span>
+                                </h3>
+                                <div className="space-y-3">
+                                  {guideData.keyPoints.map((kp, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="rounded-xl bg-white dark:bg-slate-900/50 p-4 border border-slate-200 dark:border-slate-800"
+                                    >
+                                      <h4 className="font-bold text-sm sm:text-base text-primary-700 dark:text-primary-400 mb-1.5">
+                                        {idx + 1}. {kp.title}
+                                      </h4>
+                                      <div className={markdownClasses}>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {kp.explanation}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </section>
+                            )}
+                          </>
+                        )}
+
+                        {/* Section 2: Knowledge (ক) & Comprehension (খ) Q&A */}
+                        {(activeTab === "all" || activeTab === "qa") && (
+                          <>
+                            {guideData.knowledgeQuestions?.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <Award className="h-4 w-4 text-amber-600 shrink-0" />
+                                  <span>বোর্ড পরীক্ষার গুরুত্বপূর্ণ জ্ঞানমূলক (ক - 1 নম্বর)</span>
+                                </h3>
+                                <div className="space-y-3">
+                                  {guideData.knowledgeQuestions.map((item, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
+                                    >
+                                      <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+                                        <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                                          প্রশ্ন {idx + 1}: {item.q}
+                                        </p>
+                                        {item.boardHint && (
+                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
+                                            {item.boardHint}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pl-2 border-l-2 border-emerald-500">
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {`**উত্তর:** ${item.a}`}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </section>
+                            )}
+
+                            {guideData.comprehensionQuestions?.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <FileText className="h-4 w-4 text-indigo-600 shrink-0" />
+                                  <span>গুরুত্বপূর্ণ অনুধাবনমূলক প্রশ্নোত্তর (খ - 2 নম্বর)</span>
+                                </h3>
+                                <div className="space-y-3">
+                                  {guideData.comprehensionQuestions.map((item, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
+                                    >
+                                      <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                        <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                                          প্রশ্ন {idx + 1}: {item.q}
+                                        </p>
+                                        {item.boardHint && (
+                                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 shrink-0">
+                                            {item.boardHint}
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className={cn(markdownClasses, "pl-3 border-l-2 border-indigo-500")}>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {item.a}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </section>
+                            )}
+                          </>
+                        )}
+
+                        {/* Section 3: CQ Strategy & MCQ Tricks & Common Exam Traps */}
+                        {(activeTab === "all" || activeTab === "tips") && (
+                          <>
+                            {guideData.commonMistakes && guideData.commonMistakes.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <ShieldAlert className="h-4 w-4 text-red-600 shrink-0" />
+                                  <span>পরীক্ষার হলে যে ভুলগুলো একদমই করবে না (নম্বর বাঁচানোর উপায়)</span>
+                                </h3>
+                                <ul className="space-y-2">
+                                  {guideData.commonMistakes.map((mistake, idx) => (
+                                    <li
+                                      key={idx}
+                                      className="flex items-start gap-2.5 rounded-xl bg-red-50/60 dark:bg-red-950/20 p-3.5 border border-red-200/70 dark:border-red-800/50 text-sm text-slate-800 dark:text-slate-200"
+                                    >
+                                      <span className="font-bold text-red-600 shrink-0">⚠</span>
+                                      <div className={markdownClasses}>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {mistake}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </section>
+                            )}
+
+                            {guideData.cqStrategy && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <BrainCircuit className="h-4 w-4 text-primary-600 shrink-0" />
+                                  <span>সৃজনশীল (গ ও ঘ) পূর্ণ নম্বর পাওয়ার কৌশল</span>
+                                </h3>
+                                <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 p-4 border border-blue-200/70 dark:border-blue-800/50">
+                                  <div className={markdownClasses}>
+                                    <ReactMarkdown
+                                      remarkPlugins={[remarkGfm, remarkMath]}
+                                      rehypePlugins={[rehypeKatex]}
+                                    >
+                                      {guideData.cqStrategy}
+                                    </ReactMarkdown>
+                                  </div>
+                                </div>
+                              </section>
+                            )}
+
+                            {guideData.mcqTricks?.length > 0 && (
+                              <section>
+                                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                  <Lightbulb className="h-4 w-4 text-amber-500 shrink-0" />
+                                  <span>বহুনির্বাচনি (MCQ) শর্টকাট টিপস ও সতর্কতা</span>
+                                </h3>
+                                <ul className="space-y-2">
+                                  {guideData.mcqTricks.map((tip, idx) => (
+                                    <li
+                                      key={idx}
+                                      className="flex items-start gap-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 p-3.5 border border-amber-200/70 dark:border-amber-800/50 text-sm text-slate-800 dark:text-slate-200"
+                                    >
+                                      <span className="font-bold text-amber-600 shrink-0">★</span>
+                                      <div className={markdownClasses}>
+                                        <ReactMarkdown
+                                          remarkPlugins={[remarkGfm, remarkMath]}
+                                          rehypePlugins={[rehypeKatex]}
+                                        >
+                                          {tip}
+                                        </ReactMarkdown>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </section>
+                            )}
+                          </>
+                        )}
+
+                        {/* Official Guide Watermark & Copyright Attribution Footer */}
+                        <div className="pt-5 mt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
+                          <span>
+                            SSC TUTOR AI • এনসিটিবি সিলেবাসভিত্তিক ফ্রি ডিজিটাল গাইড সংস্করণ
+                          </span>
+                          <span className="font-mono">ssc-tutor-ai.vercel.app</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+
+                    {/* CHAPTER-END LOCKED MASTERY EXAM LAUNCH CARD (HIDDEN ON PRINT) */}
+                    <div className="no-print rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-8 shadow-xl border border-indigo-500/30">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div className="space-y-2">
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                            <Lock className="h-3.5 w-3.5" />
+                            <span>অধ্যায় পড়া শেষ? এবার ঠাডা মুখস্থ যাচাই পরীক্ষা!</span>
+                          </div>
+                          <h3 className="text-xl sm:text-2xl font-black">
+                            {selectedChapter} — মাস্টারি পরীক্ষা
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+                            এই অধ্যায়ের গাইডের প্রশ্ন ও সূত্রগুলো একদম মুখস্থ হলো কি না তা যাচাই করুন। একবার পরীক্ষায় ঢুকলে উত্তর সাবমিট বা বাতিল না করা পর্যন্ত পেছনে যাওয়া যাবে না। আপনার স্কোর ও অগ্রগতি স্থায়ীভাবে ব্রাউজারে সেভ থাকবে।
+                          </p>
+
+                          {currentChapterMastery && (
+                            <div className="pt-1 flex flex-wrap items-center gap-2 text-xs">
+                              <span className="px-2.5 py-1 rounded-lg bg-white/10 font-mono">
+                                সর্বোচ্চ স্কোর: {currentChapterMastery.bestPercentage}% ({currentChapterMastery.bestScore}/{currentChapterMastery.total})
+                              </span>
+                              <span className="px-2.5 py-1 rounded-lg bg-white/10 font-mono">
+                                পরীক্ষা দিয়েছেন: {currentChapterMastery.attempts} বার
+                              </span>
+                              {currentChapterMastery.mastered ? (
+                                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/25 text-emerald-300 font-bold border border-emerald-400/40">
+                                  ✓ মাস্টার্ড (80%+)
+                                </span>
+                              ) : (
+                                <span className="px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-300 font-bold border border-amber-400/40">
+                                  লক্ষ্য: 80%+ পেতে আবার দিন
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleStartLockedExam}
+                          className="shrink-0 flex items-center justify-center gap-2 rounded-2xl bg-white text-slate-950 hover:bg-emerald-50 px-6 py-4 text-sm sm:text-base font-black shadow-xl transition-all hover:scale-[1.02] active:scale-[0.98]"
+                        >
+                          <Trophy className="h-5 w-5 text-emerald-600" />
+                          <span>
+                            {currentChapterMastery ? "আবার মাস্টারি পরীক্ষা দাও" : "অধ্যায় পরীক্ষা শুরু করো"}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
                 )}
               </div>
             )}

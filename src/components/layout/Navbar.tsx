@@ -17,6 +17,7 @@ import {
   Briefcase,
   Layers,
   ArrowRight,
+  BarChart3,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -286,6 +287,20 @@ export function Navbar() {
               </span>
             </Link>
 
+            {/* Progress */}
+            <Link
+              to="/progress"
+              className={cn(
+                "text-sm font-bold transition-all py-2 px-3 rounded-xl flex items-center gap-1.5",
+                location.pathname === "/progress"
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/50"
+                  : "text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100/70 dark:hover:bg-slate-900"
+              )}
+            >
+              <BarChart3 className="h-4 w-4 text-emerald-600" />
+              <span>অগ্রগতি</span>
+            </Link>
+
             {/* About */}
             <Link
               to="/about"
@@ -462,6 +477,16 @@ export function Navbar() {
                     </div>
                   )}
                 </div>
+
+                <Link
+                  to="/progress"
+                  className="flex items-center justify-between p-3 rounded-xl font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900"
+                >
+                  <span className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-emerald-600" />
+                    <span>আমার অগ্রগতি ও ফলাফল</span>
+                  </span>
+                </Link>
 
                 <Link
                   to="/about"

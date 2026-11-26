@@ -360,15 +360,15 @@ Generate exactly ${mcqCount} MCQs in \`questions\` and ${cqCount} Creative Quest
         return res.status(400).json({ error: "Subject and chapter are required." });
       }
 
-      const prompt = `You are a world-class SSC (Bangladesh NCTB curriculum) master educator and guidebook author (like the highest quality academic study guides in Bangladesh).
+      const prompt = `You are a world-class SSC (Bangladesh NCTB curriculum) master educator and guidebook author dedicated to ensuring NO student ever gets a poor result after studying here.
 
-Create an easy-to-understand, authentic, exam-focused Digital Study Guide for:
+Create a complete, high-yield, exam-focused Digital Study Guide & Chapter Mastery Test for:
 Subject: ${subject} (Code: ${subjectCode || "SSC"})
 Chapter: ${chapter}
 
-CRITICAL QUALITY & STYLE RULES:
-1. Language: Clear, warm, effortless conversational Bengali (সহজ বাংলা). Keep every point crisp, student-friendly, and directly useful—NO bloated filler.
-2. Authentic NCTB Alignment: 100% aligned with the Bangladesh NCTB textbook & SSC Board Exam patterns (Dhaka, Rajshahi, Chattogram, Cumilla, Jashore, Sylhet, Barishal, Dinajpur, Mymensingh).
+CRITICAL QUALITY & EXAM-GUARANTEE RULES:
+1. Language: Clear, warm, effortless conversational Bengali (সহজ বাংলা). Keep every point crystal-clear and easy to memorize ("ঠাডা মুখস্থ করার মতো সহজ ও স্পষ্ট").
+2. Authentic NCTB Alignment: 100% aligned with the Bangladesh NCTB syllabus & SSC Board Exam patterns (Dhaka, Rajshahi, Chattogram, Cumilla, Jashore, Sylhet, Barishal, Dinajpur, Mymensingh).
 3. Math & Science: Use LaTeX inline \`$...$\` for formulas, symbols, and equations (e.g., \`$F = ma$\`, \`$H_2SO_4$\`).
 4. NUMERAL RULE: ALWAYS use standard English/Arabic numerals (1, 2, 3, 2024, 25) for all numbers, marks, and years. NEVER use Bengali digits (০, ১, ২, ৩).
 5. Return ONLY a raw valid JSON object matching this exact schema:
@@ -376,7 +376,14 @@ CRITICAL QUALITY & STYLE RULES:
 {
   "chapterTitle": "${chapter}",
   "subjectName": "${subject}",
-  "overview": "2 short airy paragraphs (separated by \\n\\n) explaining what this chapter is really about in simple everyday words, plus why it matters for SSC.",
+  "vviTopics": [
+    {
+      "topic": "পরীক্ষায় নিশ্চিত আসার মতো টপিকের নাম",
+      "priority": "★★★ 100% কমন (V.V.I)",
+      "mustKnow": "1-2 লাইনে ঠিক কী মুখস্থ ও আয়ত্ত করতে হবে যাতে 1 নম্বরও না কাটা যায়।"
+    }
+  ],
+  "overview": "2 short airy paragraphs (separated by \\n\\n) explaining what this chapter is really about in simple everyday words, plus what marks usually come from it in SSC.",
   "keyPoints": [
     {
       "title": "গুরুত্বপূর্ণ টপিক বা সংজ্ঞার নাম",
@@ -385,6 +392,9 @@ CRITICAL QUALITY & STYLE RULES:
   ],
   "formulasOrRules": [
     "সূত্র বা নিয়ম 1 (যেমন: বেগ $v = \\\\frac{s}{t}$, একক $m/s$ — কোথায় ব্যবহৃত হয় তা 1 লাইনে)"
+  ],
+  "commonMistakes": [
+    "পরীক্ষার হলে শিক্ষার্থীরা যে কমন ভুলটি করে নম্বর হারায় এবং কীভাবে সেটি এড়াবে..."
   ],
   "knowledgeQuestions": [
     {
@@ -402,18 +412,27 @@ CRITICAL QUALITY & STYLE RULES:
   ],
   "cqStrategy": "এই অধ্যায় থেকে গ (3 নম্বর) ও ঘ (4 নম্বর) সৃজনশীল প্রশ্ন কোন কোন টপিক থেকে আসে এবং পুরো নম্বর পাওয়ার কৌশল (সংক্ষেপে 3-4 লাইন)।",
   "mcqTricks": [
-    "বহুনির্বাচনি (MCQ) দ্রুত সমাধানের শর্টকাট টিপস ও কমন ভুল এড়ানোর উপায়..."
+    "বহুনির্বাচনি (MCQ) দ্রুত সমাধানের শর্টকাট টিপস..."
+  ],
+  "practiceMcqs": [
+    {
+      "id": "m-1",
+      "question": "এই অধ্যায়ের গাইডের মূল তথ্য, সূত্র বা বোর্ড প্রশ্ন থেকে তৈরি অত্যন্ত গুরুত্বপূর্ণ MCQ প্রশ্ন...",
+      "options": ["ক. অপশন 1", "খ. অপশন 2", "গ. অপশন 3", "ঘ. অপশন 4"],
+      "correctAnswer": "ক. অপশন 1",
+      "explanation": "কেন এটি সঠিক উত্তর তার 1-2 লাইনের সহজ ব্যাখ্যা যাতে শিক্ষার্থী সাথে সাথে মুখস্থ করে ফেলতে পারে।"
+    }
   ]
 }
 
-Generate 4-5 \`keyPoints\`, 3-5 \`formulasOrRules\`, 5 \`knowledgeQuestions\`, 4 \`comprehensionQuestions\`, and 3 \`mcqTricks\`.`;
+Generate 4 \`vviTopics\`, 4-5 \`keyPoints\`, 4-5 \`formulasOrRules\`, 3 \`commonMistakes\`, 6 \`knowledgeQuestions\`, 4 \`comprehensionQuestions\`, 3 \`mcqTricks\`, and 8 \`practiceMcqs\` (make sure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!).`;
 
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          temperature: 0.3,
+          temperature: 0.25,
         },
       });
 

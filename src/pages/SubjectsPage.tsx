@@ -37,8 +37,8 @@ const groups = [
     name: "আবশ্যিক ও মানবিক বিভাগ (Compulsory & Humanities)",
     color: "bg-amber-500",
     subjects: [
-      { id: "bangla", name: "Bangla (বাংলা)", code: "101", chaptersCount: 5, icon: BookOpen },
-      { id: "english", name: "English (ইংরেজি)", code: "107", chaptersCount: 4, icon: BookOpen },
+      { id: "bangla", name: "Bangla (বাংলা 1ম ও 2য় পত্র)", code: "101", chaptersCount: 19, icon: BookOpen },
+      { id: "english", name: "English (ইংরেজি 1ম ও 2য় পত্র)", code: "107", chaptersCount: 12, icon: BookOpen },
       { id: "math", name: "General Math (সাধারণ গণিত)", code: "109", chaptersCount: 17, icon: Calculator },
       { id: "ict", name: "ICT (তথ্য ও যোগাযোগ প্রযুক্তি)", code: "154", chaptersCount: 6, icon: Globe },
       { id: "history", name: "History (ইতিহাস)", code: "153", chaptersCount: 15, icon: History },
