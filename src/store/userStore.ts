@@ -68,6 +68,7 @@ interface UserState {
   bookmarks: Bookmark[];
   recentActivity: RecentActivity[];
   badges: Badge[];
+  completedChapters: Record<string, boolean>;
   
   // Chat Actions
   createChatSession: (title: string, context?: { subject?: string; chapter?: string }) => string;
@@ -86,6 +87,9 @@ interface UserState {
 
   // Recent Activity
   addRecentActivity: (activity: Omit<RecentActivity, 'id' | 'viewedAt'>) => void;
+
+  // Chapter Progress
+  toggleChapterComplete: (subjectId: string, chapter: string) => void;
 }
 
 export const useUserStore = create<UserState>()(
@@ -96,6 +100,7 @@ export const useUserStore = create<UserState>()(
       bookmarks: [],
       recentActivity: [],
       badges: [],
+      completedChapters: {},
 
       createChatSession: (title, context?: { subject?: string; chapter?: string }) => {
         const id = uuidv4();
@@ -248,6 +253,19 @@ export const useUserStore = create<UserState>()(
           const updated = [newActivity, ...filtered].slice(0, 20);
           
           return { recentActivity: updated };
+        });
+      },
+
+      toggleChapterComplete: (subjectId, chapter) => {
+        const key = `${subjectId}:${chapter}`;
+        set((state) => {
+          const prev = state.completedChapters || {};
+          return {
+            completedChapters: {
+              ...prev,
+              [key]: !prev[key],
+            },
+          };
         });
       },
     }),

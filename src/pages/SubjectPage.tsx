@@ -1,157 +1,1113 @@
-import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, BookmarkPlus } from "lucide-react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  BookOpen,
+  BookmarkPlus,
+  CheckCircle2,
+  Circle,
+  FileText,
+  Download,
+  Printer,
+  Bot,
+  BrainCircuit,
+  Sparkles,
+  Loader2,
+  RotateCcw,
+  Lightbulb,
+  Calculator,
+  Award,
+  ExternalLink,
+  Search,
+  ChevronRight,
+  Landmark,
+} from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+import { toCanvas } from "html-to-image";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 import { useUserStore } from "@/store/userStore";
 import { SEO } from "@/components/SEO";
+import { cn } from "@/lib/utils";
 
-// Mock data
-const subjectsData: Record<string, any> = {
-  "physics": { name: "Physics (পদার্থবিজ্ঞান)", chapters: ["ভৌত রাশি ও পরিমাপ", "গতি", "বল", "কাজ, ক্ষমতা ও শক্তি", "পদার্থের অবস্থা ও চাপ", "বস্তুর উপর তাপের প্রভাব", "তরঙ্গ ও শব্দ", "আলোর প্রতিফলন", "আলোর প্রতিসরণ", "স্থির তড়িৎ", "চল তড়িৎ", "বিদ্যুতের চৌম্বক ক্রিয়া", "আধুনিক পদার্থবিজ্ঞান ও ইলেকট্রনিক্স", "জীবন বাঁচাতে পদার্থবিজ্ঞান"] },
-  "chemistry": { name: "Chemistry (রসায়ন)", chapters: ["রসায়নের ধারণা", "পদার্থের অবস্থা", "পদার্থের গঠন", "পর্যায় সারণি", "রাসায়নিক বন্ধন", "মোলের ধারণা ও রাসায়নিক গণনা", "রাসায়নিক বিক্রিয়া", "রসায়ন ও শক্তি", "এসিড-ক্ষারক সমতা", "খনিজ সম্পদ: ধাতু-অধাতু", "খনিজ সম্পদ: জীবাশ্ম", "আমাদের জীবনে রসায়ন"] },
-  "biology": { name: "Biology (জীববিজ্ঞান)", chapters: ["জীবন পাঠ", "জীবকোষ ও টিস্যু", "কোষ বিভাজন", "জীবনীশক্তি", "খাদ্য, পুষ্টি এবং পরিপাক", "জীবে পরিবহন", "গ্যাসীয় বিনিময়", "রেচন প্রক্রিয়া", "দৃঢ়তা প্রদান ও চলন", "সমন্বয়", "জীবের প্রজনন", "জীবের বংশগতি ও বিবর্তন", "জীবের পরিবেশ", "জীবপ্রযুক্তি"] },
-  "higher-math": { name: "Higher Math (উচ্চতর গণিত)", chapters: ["সেট ও ফাংশন", "বীজগণিতীয় রাশি", "জ্যামিতি", "জ্যামিতিক অঙ্কন", "সমীকরণ", "অসমতা", "অসীম ধারা", "ত্রিকোণমিতি", "সূচকীয় ও লগারিদমীয় ফাংশন", "দ্বিপদী বিস্তৃতি", "স্থানাঙ্ক জ্যামিতি", "সমতলীয় ভেক্টর", "ঘন জ্যামিতি", "সম্ভাবনা"] },
-  "bangla": { name: "Bangla (বাংলা)", chapters: ["গদ্যাংশ (Prose)", "পদ্যাংশ (Poetry)", "সহপাঠ (কাকতাড়ুয়া ও বহিপীর)", "বাংলা ভাষার ব্যাকরণ", "নির্মিতি (প্রবন্ধ, পত্র, সারাংশ)"] },
-  "english": { name: "English (ইংরেজি)", chapters: ["English 1st Paper - Reading", "English 1st Paper - Writing", "English 2nd Paper - Grammar", "English 2nd Paper - Composition"] },
-  "math": { name: "General Math (গণিত)", chapters: ["বাস্তব সংখ্যা", "সেট ও ফাংশন", "বীজগাণিতিক রাশি", "সূচক ও লগারিদম", "এক চলকবিশিষ্ট সমীকরণ", "রেখা, কোণ ও ত্রিভুজ", "ব্যবহারিক জ্যামিতি", "বৃত্ত", "ত্রিকোণমিতিক অনুপাত", "দূরত্ব ও উচ্চতা", "বীজগাণিতিক অনুপাত ও সমানুপাত", "দুই চলকবিশিষ্ট সরল সহসমীকরণ", "সসীম ধারা", "অনুপাত, সদৃশতা ও প্রতিসমতা", "ক্ষেত্রফল সম্পর্কিত উপপাদ্য ও সম্পাদ্য", "পরিমিতি", "পরিসংখ্যান"] },
-  "ict": { name: "ICT (তথ্য ও যোগাযোগ প্রযুক্তি)", chapters: ["তথ্য ও যোগাযোগ প্রযুক্তি এবং আমাদের বাংলাদেশ", "কম্পিউটার ও কম্পিউটার ব্যবহারকারীর নিরাপত্তা", "আমার শিক্ষায় ইন্টারনেট", "আমার লেখালেখি ও হিসাব", "মাল্টিমিডিয়া ও গ্রাফিক্স", "ডেটাবেজ এর ব্যবহার"] },
-  "history": { name: "History (ইতিহাস)", chapters: ["ইতিহাস পরিচিতি", "বিশ্বসভ্যতা", "প্রাচীন বাংলার জনপদ", "প্রাচীন বাংলার রাজনৈতিক ইতিহাস", "প্রাচীন বাংলার আর্থ-সামাজিক ও সাংস্কৃতিক ইতিহাস", "মধ্যযুগের বাংলা", "মধ্যযুগের বাংলার আর্থ-সামাজিক ইতিহাস", "বাংলায় ইংরেজ শাসনের সূচনা", "ইংরেজ শাসন আমলে বাংলায় প্রতিরোধ", "ইংরেজ শাসন আমলে বাংলার স্বাধিকার আন্দোলন", "ভাষা আন্দোলন ও পরবর্তী ঘটনাপ্রবাহ", "সামরিক শাসন ও স্বাধিকার আন্দোলন", "সত্তরের নির্বাচন ও মুক্তিযুদ্ধ", "বঙ্গবন্ধু শেখ মুজিবুর রহমানের শাসনকাল", "সামরিক শাসন ও পরবর্তী ঘটনাবলি"] },
-  "geography": { name: "Geography (ভূগোল)", chapters: ["ভূগোল ও পরিবেশ", "মহাবিশ্ব ও আমাদের পৃথিবী", "মানচিত্র পঠন ও ব্যবহার", "পৃথিবীর অভ্যন্তরীণ ও বাহ্যিক গঠন", "বায়ুমণ্ডল", "বারিমণ্ডল", "জনসংখ্যা", "মানব বসতি", "সম্পদ ও অর্থনৈতিক কার্যাবলি", "বাংলাদেশের ভৌগোলিক বিবরণ", "বাংলাদেশের সম্পদ ও শিল্প", "বাংলাদেশের যোগাযোগ ব্যবস্থা ও বাণিজ্য", "বাংলাদেশের উন্নয়ন কর্মকাণ্ড", "প্রাকৃতিক দুর্যোগ", "টেকসই উন্নয়ন অভীষ্ট (SDG)"] },
-  "civics": { name: "Civics (পৌরনীতি)", chapters: ["পৌরনীতি ও নাগরিকতা", "নাগরিক ও নাগরিকতা", "আইন, স্বাধীনতা ও সাম্য", "রাষ্ট্র ও সরকার ব্যবস্থা", "সংবিধান", "বাংলাদেশের সরকার ব্যবস্থা", "গণতন্ত্রে রাজনৈতিক দল ও নির্বাচন", "বাংলাদেশের স্থানীয় সরকার ব্যবস্থা", "নাগরিক সমস্যা ও আমাদের করণীয়", "স্বাধীন বাংলাদেশের অভ্যুদয়ে নাগরিক চেতনা", "বাংলাদেশ ও আন্তর্জাতিক সংগঠন"] },
-  "economics": { name: "Economics (অর্থনীতি)", chapters: ["অর্থনীতির পরিচয়", "অর্থনীতির গুরুত্বপূর্ণ ধারণাসমূহ", "উপযোগ, চাহিদা, জোগান ও ভারসাম্য", "উৎপাদন ও সংগঠন", "বাজার", "জাতীয় আয় ও এর পরিমাপ", "অর্থ ও ব্যাংক ব্যবস্থা", "বাংলাদেশের অর্থনীতি", "বাংলাদেশের গুরুত্বপূর্ণ অর্থনৈতিক প্রসঙ্গ", "বাংলাদেশ সরকারের অর্থ ব্যবস্থা"] },
-  "religion": { name: "Religion (ধর্ম ও নৈতিক শিক্ষা)", chapters: ["আকাইদ ও নৈতিক জীবন", "শরিয়তের উৎস", "ইবাদত", "আখলাক", "আদর্শ জীবনচরিত"] },
-  "accounting": { name: "Accounting (হিসাববিজ্ঞান)", chapters: ["হিসাববিজ্ঞান পরিচিতি", "লেনদেন", "দুতরফা দাখিলা পদ্ধতি", "মূলধন ও মুনাফাজাতীয় লেনদেন", "হিসাব", "জাবেদা", "খতিয়ান", "নগদান বই", "রেওয়ামিল", "আর্থিক অবস্থার বিবরণী", "পণ্যের ক্রয়মূল্য, উৎপাদন ব্যয় ও বিক্রয়মূল্য", "পারিবারিক উদ্যোগের হিসাব"] },
-  "finance": { name: "Finance & Banking (ফিন্যান্স ও ব্যাংকিং)", chapters: ["অর্থায়ন ও ব্যবসায় অর্থায়ন", "অর্থায়নের উৎস", "অর্থের সময়মূল্য", "ঝুঁকি ও অনিশ্চয়তা", "মূলধনি আয়-ব্যয় প্রাক্কলন", "মূলধন ব্যয়", "শেয়ার, বন্ড ও ডিবেঞ্চার", "মুদ্রা, ব্যাংক ও ব্যাংকিং", "ব্যাংকিং ব্যবসায় ও তার ধরন", "বাণিজ্যিক ব্যাংক ও তার পরিচিতি", "ব্যাংকের আমানত", "ব্যাংক ও গ্রাহক", "কেন্দ্রীয় ব্যাংক"] },
-  "entrepreneurship": { name: "Business Entrepreneurship (ব্যবসায় উদ্যোগ)", chapters: ["ব্যবসায় পরিচিতি", "ব্যবসায় উদ্যোগ ও উদ্যোক্তা", "আত্মকর্মসংস্থান", "মালিকানার ভিত্তিতে ব্যবসায়", "ব্যবসায়ের আইনগত দিক", "ব্যবসায় পরিকল্পনা", "বাংলাদেশের শিল্প", "ব্যবসায়ের ব্যবস্থাপনা", "বিপণন", "উদ্যোক্তা উন্নয়নে সহায়ক সেবা", "ব্যবসায় নৈতিকতা ও সামাজিক দায়বদ্ধতা", "সফল উদ্যোক্তাদের জীবনী পাঠ"] }
+interface SubjectEntry {
+  name: string;
+  code: string;
+  chapters: string[];
+}
+
+const subjectsData: Record<string, SubjectEntry> = {
+  physics: {
+    name: "Physics (পদার্থবিজ্ঞান)",
+    code: "136",
+    chapters: [
+      "ভৌত রাশি ও পরিমাপ",
+      "গতি",
+      "বল",
+      "কাজ, ক্ষমতা ও শক্তি",
+      "পদার্থের অবস্থা ও চাপ",
+      "বস্তুর উপর তাপের প্রভাব",
+      "তরঙ্গ ও শব্দ",
+      "আলোর প্রতিফলন",
+      "আলোর প্রতিসরণ",
+      "স্থির তড়িৎ",
+      "চল তড়িৎ",
+      "বিদ্যুতের চৌম্বক ক্রিয়া",
+      "আধুনিক পদার্থবিজ্ঞান ও ইলেকট্রনিক্স",
+      "জীবন বাঁচাতে পদার্থবিজ্ঞান",
+    ],
+  },
+  chemistry: {
+    name: "Chemistry (রসায়ন)",
+    code: "137",
+    chapters: [
+      "রসায়নের ধারণা",
+      "পদার্থের অবস্থা",
+      "পদার্থের গঠন",
+      "পর্যায় সারণি",
+      "রাসায়নিক বন্ধন",
+      "মোলের ধারণা ও রাসায়নিক গণনা",
+      "রাসায়নিক বিক্রিয়া",
+      "রসায়ন ও শক্তি",
+      "এসিড-ক্ষারক সমতা",
+      "খনিজ সম্পদ: ধাতু-অধাতু",
+      "খনিজ সম্পদ: জীবাশ্ম",
+      "আমাদের জীবনে রসায়ন",
+    ],
+  },
+  biology: {
+    name: "Biology (জীববিজ্ঞান)",
+    code: "138",
+    chapters: [
+      "জীবন পাঠ",
+      "জীবকোষ ও টিস্যু",
+      "কোষ বিভাজন",
+      "জীবনীশক্তি",
+      "খাদ্য, পুষ্টি এবং পরিপাক",
+      "জীবে পরিবহন",
+      "গ্যাসীয় বিনিময়",
+      "রেচন প্রক্রিয়া",
+      "দৃঢ়তা প্রদান ও চলন",
+      "সমন্বয়",
+      "জীবের প্রজনন",
+      "জীবের বংশগতি ও বিবর্তন",
+      "জীবের পরিবেশ",
+      "জীবপ্রযুক্তি",
+    ],
+  },
+  "higher-math": {
+    name: "Higher Math (উচ্চতর গণিত)",
+    code: "126",
+    chapters: [
+      "সেট ও ফাংশন",
+      "বীজগণিতীয় রাশি",
+      "জ্যামিতি",
+      "জ্যামিতিক অঙ্কন",
+      "সমীকরণ",
+      "অসমতা",
+      "অসীম ধারা",
+      "ত্রিকোণমিতি",
+      "সূচকীয় ও লগারিদমীয় ফাংশন",
+      "দ্বিপদী বিস্তৃতি",
+      "স্থানাঙ্ক জ্যামিতি",
+      "সমতলীয় ভেক্টর",
+      "ঘন জ্যামিতি",
+      "সম্ভাবনা",
+    ],
+  },
+  bangla: {
+    name: "Bangla (বাংলা)",
+    code: "101",
+    chapters: [
+      "গদ্যাংশ (Prose)",
+      "পদ্যাংশ (Poetry)",
+      "সহপাঠ (কাকতাড়ুয়া ও বহিপীর)",
+      "বাংলা ভাষার ব্যাকরণ",
+      "নির্মিতি (প্রবন্ধ, পত্র, সারাংশ)",
+    ],
+  },
+  english: {
+    name: "English (ইংরেজি)",
+    code: "107",
+    chapters: [
+      "English 1st Paper - Reading",
+      "English 1st Paper - Writing",
+      "English 2nd Paper - Grammar",
+      "English 2nd Paper - Composition",
+    ],
+  },
+  math: {
+    name: "General Math (সাধারণ গণিত)",
+    code: "109",
+    chapters: [
+      "বাস্তব সংখ্যা",
+      "সেট ও ফাংশন",
+      "বীজগাণিতিক রাশি",
+      "সূচক ও লগারিদম",
+      "এক চলকবিশিষ্ট সমীকরণ",
+      "রেখা, কোণ ও ত্রিভুজ",
+      "ব্যবহারিক জ্যামিতি",
+      "বৃত্ত",
+      "ত্রিকোণমিতিক অনুপাত",
+      "দূরত্ব ও উচ্চতা",
+      "বীজগাণিতিক অনুপাত ও সমানুপাত",
+      "দুই চলকবিশিষ্ট সরল সহসমীকরণ",
+      "সসীম ধারা",
+      "অনুপাত, সদৃশতা ও প্রতিসমতা",
+      "ক্ষেত্রফল সম্পর্কিত উপপাদ্য ও সম্পাদ্য",
+      "পরিমিতি",
+      "পরিসংখ্যান",
+    ],
+  },
+  ict: {
+    name: "ICT (তথ্য ও যোগাযোগ প্রযুক্তি)",
+    code: "154",
+    chapters: [
+      "তথ্য ও যোগাযোগ প্রযুক্তি এবং আমাদের বাংলাদেশ",
+      "কম্পিউটার ও কম্পিউটার ব্যবহারকারীর নিরাপত্তা",
+      "আমার শিক্ষায় ইন্টারনেট",
+      "আমার লেখালেখি ও হিসাব",
+      "মাল্টিমিডিয়া ও গ্রাফিক্স",
+      "ডেটাবেজ এর ব্যবহার",
+    ],
+  },
+  history: {
+    name: "History (ইতিহাস)",
+    code: "153",
+    chapters: [
+      "ইতিহাস পরিচিতি",
+      "বিশ্বসভ্যতা",
+      "প্রাচীন বাংলার জনপদ",
+      "প্রাচীন বাংলার রাজনৈতিক ইতিহাস",
+      "প্রাচীন বাংলার আর্থ-সামাজিক ও সাংস্কৃতিক ইতিহাস",
+      "মধ্যযুগের বাংলা",
+      "মধ্যযুগের বাংলার আর্থ-সামাজিক ইতিহাস",
+      "বাংলায় ইংরেজ শাসনের সূচনা",
+      "ইংরেজ শাসন আমলে বাংলায় প্রতিরোধ",
+      "ইংরেজ শাসন আমলে বাংলার স্বাধিকার আন্দোলন",
+      "ভাষা আন্দোলন ও পরবর্তী ঘটনাপ্রবাহ",
+      "সামরিক শাসন ও স্বাধিকার আন্দোলন",
+      "সত্তরের নির্বাচন ও মুক্তিযুদ্ধ",
+      "বঙ্গবন্ধু শেখ মুজিবুর রহমানের শাসনকাল",
+      "সামরিক শাসন ও পরবর্তী ঘটনাবলি",
+    ],
+  },
+  geography: {
+    name: "Geography (ভূগোল)",
+    code: "110",
+    chapters: [
+      "ভূগোল ও পরিবেশ",
+      "মহাবিশ্ব ও আমাদের পৃথিবী",
+      "মানচিত্র পঠন ও ব্যবহার",
+      "পৃথিবীর অভ্যন্তরীণ ও বাহ্যিক গঠন",
+      "বায়ুমণ্ডল",
+      "বারিমণ্ডল",
+      "জনসংখ্যা",
+      "মানব বসতি",
+      "সম্পদ ও অর্থনৈতিক কার্যাবলি",
+      "বাংলাদেশের ভৌগোলিক বিবরণ",
+      "বাংলাদেশের সম্পদ ও শিল্প",
+      "বাংলাদেশের যোগাযোগ ব্যবস্থা ও বাণিজ্য",
+      "বাংলাদেশের উন্নয়ন কর্মকাণ্ড",
+      "প্রাকৃতিক দুর্যোগ",
+      "টেকসই উন্নয়ন অভীষ্ট (SDG)",
+    ],
+  },
+  civics: {
+    name: "Civics (পৌরনীতি)",
+    code: "140",
+    chapters: [
+      "পৌরনীতি ও নাগরিকতা",
+      "নাগরিক ও নাগরিকতা",
+      "আইন, স্বাধীনতা ও সাম্য",
+      "রাষ্ট্র ও সরকার ব্যবস্থা",
+      "সংবিধান",
+      "বাংলাদেশের সরকার ব্যবস্থা",
+      "গণতন্ত্রে রাজনৈতিক দল ও নির্বাচন",
+      "বাংলাদেশের স্থানীয় সরকার ব্যবস্থা",
+      "নাগরিক সমস্যা ও আমাদের করণীয়",
+      "স্বাধীন বাংলাদেশের অভ্যুদয়ে নাগরিক চেতনা",
+      "বাংলাদেশ ও আন্তর্জাতিক সংগঠন",
+    ],
+  },
+  economics: {
+    name: "Economics (অর্থনীতি)",
+    code: "141",
+    chapters: [
+      "অর্থনীতির পরিচয়",
+      "অর্থনীতির গুরুত্বপূর্ণ ধারণাসমূহ",
+      "উপযোগ, চাহিদা, জোগান ও ভারসাম্য",
+      "উৎপাদন ও সংগঠন",
+      "বাজার",
+      "জাতীয় আয় ও এর পরিমাপ",
+      "অর্থ ও ব্যাংক ব্যবস্থা",
+      "বাংলাদেশের অর্থনীতি",
+      "বাংলাদেশের গুরুত্বপূর্ণ অর্থনৈতিক প্রসঙ্গ",
+      "বাংলাদেশ সরকারের অর্থ ব্যবস্থা",
+    ],
+  },
+  religion: {
+    name: "Religion (ধর্ম ও নৈতিক শিক্ষা)",
+    code: "111",
+    chapters: ["আকাইদ ও নৈতিক জীবন", "শরিয়তের উৎস", "ইবাদত", "আখলাক", "আদর্শ জীবনচরিত"],
+  },
+  accounting: {
+    name: "Accounting (হিসাববিজ্ঞান)",
+    code: "146",
+    chapters: [
+      "হিসাববিজ্ঞান পরিচিতি",
+      "লেনদেন",
+      "দুতরফা দাখিলা পদ্ধতি",
+      "মূলধন ও মুনাফাজাতীয় লেনদেন",
+      "হিসাব",
+      "জাবেদা",
+      "খতিয়ান",
+      "নগদান বই",
+      "রেওয়ামিল",
+      "আর্থিক অবস্থার বিবরণী",
+      "পণ্যের ক্রয়মূল্য, উৎপাদন ব্যয় ও বিক্রয়মূল্য",
+      "পারিবারিক উদ্যোগের হিসাব",
+    ],
+  },
+  finance: {
+    name: "Finance & Banking (ফিন্যান্স ও ব্যাংকিং)",
+    code: "152",
+    chapters: [
+      "অর্থায়ন ও ব্যবসায় অর্থায়ন",
+      "অর্থায়নের উৎস",
+      "অর্থের সময়মূল্য",
+      "ঝুঁকি ও অনিশ্চয়তা",
+      "মূলধনি আয়-ব্যয় প্রাক্কলন",
+      "মূলধন ব্যয়",
+      "শেয়ার, বন্ড ও ডিবেঞ্চার",
+      "মুদ্রা, ব্যাংক ও ব্যাংকিং",
+      "ব্যাংকিং ব্যবসায় ও তার ধরন",
+      "বাণিজ্যিক ব্যাংক ও তার পরিচিতি",
+      "ব্যাংকের আমানত",
+      "ব্যাংক ও গ্রাহক",
+      "কেন্দ্রীয় ব্যাংক",
+    ],
+  },
+  entrepreneurship: {
+    name: "Business Entrepreneurship (ব্যবসায় উদ্যোগ)",
+    code: "143",
+    chapters: [
+      "ব্যবসায় পরিচিতি",
+      "ব্যবসায় উদ্যোগ ও উদ্যোক্তা",
+      "আত্মকর্মসংস্থান",
+      "মালিকানার ভিত্তিতে ব্যবসায়",
+      "ব্যবসায়ের আইনগত দিক",
+      "ব্যবসায় পরিকল্পনা",
+      "বাংলাদেশের শিল্প",
+      "ব্যবসায়ের ব্যবস্থাপনা",
+      "বিপণন",
+      "উদ্যোক্তা উন্নয়নে সহায়ক সেবা",
+      "ব্যবসায় নৈতিকতা ও সামাজিক দায়বদ্ধতা",
+      "সফল উদ্যোক্তাদের জীবনী পাঠ",
+    ],
+  },
 };
+
+interface ChapterGuideData {
+  chapterTitle: string;
+  subjectName: string;
+  overview: string;
+  keyPoints: { title: string; explanation: string }[];
+  formulasOrRules: string[];
+  knowledgeQuestions: { q: string; a: string; boardHint?: string }[];
+  comprehensionQuestions: { q: string; a: string; boardHint?: string }[];
+  cqStrategy: string;
+  mcqTricks: string[];
+}
 
 export function SubjectPage() {
   const { subjectId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const subject = subjectsData[subjectId || ""];
-  
-  const { addRecentActivity, addBookmark, bookmarks } = useUserStore();
+
+  const { addRecentActivity, addBookmark, bookmarks, completedChapters = {}, toggleChapterComplete } =
+    useUserStore();
+
   const url = `/subjects/${subjectId}`;
-  const isBookmarked = bookmarks.some(b => b.url === url);
+  const isBookmarked = bookmarks.some((b) => b.url === url);
+
+  const initialChapter = searchParams.get("chapter");
+  const [selectedChapter, setSelectedChapter] = useState<string | null>(initialChapter);
+  const [chapterSearch, setChapterSearch] = useState("");
+  const [guideData, setGuideData] = useState<ChapterGuideData | null>(null);
+  const [isLoadingGuide, setIsLoadingGuide] = useState(false);
+  const [guideError, setGuideError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"all" | "notes" | "qa" | "tips">("all");
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const guidePrintRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (subject) {
       addRecentActivity({
-        type: 'subject',
+        type: "subject",
         title: subject.name,
-        url: url
+        url: url,
       });
     }
   }, [subjectId, subject, addRecentActivity, url]);
 
+  const getCacheKey = (subId: string, chap: string) => `ssc_guide_v1_${subId}_${chap}`;
+
+  const loadChapterGuide = async (chapterName: string, forceRefresh = false) => {
+    if (!subject || !subjectId) return;
+
+    setSelectedChapter(chapterName);
+    setSearchParams({ chapter: chapterName }, { replace: true });
+    setGuideError(null);
+
+    const cacheKey = getCacheKey(subjectId, chapterName);
+    if (!forceRefresh) {
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          setGuideData(JSON.parse(cached));
+          return;
+        }
+      } catch {}
+    }
+
+    setIsLoadingGuide(true);
+    setGuideData(null);
+
+    try {
+      const response = await fetch("/api/guide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: subject.name,
+          subjectCode: subject.code,
+          chapter: chapterName,
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error || "গাইড লোড করতে সমস্যা হচ্ছে।");
+      }
+
+      const data: ChapterGuideData = await response.json();
+      setGuideData(data);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(data));
+      } catch {}
+    } catch (error: any) {
+      setGuideError(error.message || "এই মুহূর্তে সার্ভার ব্যস্ত। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।");
+    } finally {
+      setIsLoadingGuide(false);
+    }
+  };
+
+  // Load initial chapter if specified in URL, or auto-load Chapter 1 on desktop
+  useEffect(() => {
+    if (!subject) return;
+    if (initialChapter && subject.chapters.includes(initialChapter)) {
+      loadChapterGuide(initialChapter);
+    } else if (typeof window !== "undefined" && window.innerWidth >= 1024 && !selectedChapter) {
+      loadChapterGuide(subject.chapters[0]);
+    }
+  }, [subjectId]);
+
   const handleBookmark = () => {
     if (subject && !isBookmarked) {
       addBookmark({
-        type: 'subject',
+        type: "subject",
         title: subject.name,
-        url: url
+        url: url,
       });
+      toast.success("বিষয়টি বুকমার্ক করা হয়েছে!");
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!guidePrintRef.current || !selectedChapter) return;
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading("প্রিন্টযোগ্য A4 ডিজিটাল গাইড PDF তৈরি হচ্ছে...");
+
+    try {
+      const canvas = await toCanvas(guidePrintRef.current, {
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pageWidth - 16;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 8;
+
+      pdf.addImage(imgData, "PNG", 8, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight - 16;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight + 8;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 8, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight - 16;
+      }
+
+      const safeFile = `${subjectId}_${selectedChapter}`.replace(/[^\w\u0980-\u09FF]+/g, "_");
+      pdf.save(`SSC_Guide_${safeFile}.pdf`);
+      toast.success("গাইড PDF সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
+    } catch (error) {
+      console.error("Guide PDF export error:", error);
+      toast.error("PDF তৈরি করতে সমস্যা হয়েছে। প্রিন্ট বাটন ব্যবহার করে Save as PDF করতে পারেন।", {
+        id: toastId,
+      });
+    } finally {
+      setIsDownloadingPdf(false);
     }
   };
 
   if (!subject) {
-    return <div className="p-12 text-center text-xl">Subject not found.</div>;
+    return <div className="p-12 text-center text-xl font-bn">দুঃখিত, এই বিষয়টি পাওয়া যায়নি।</div>;
   }
+
+  const totalChapters = subject.chapters.length;
+  const completedCount = subject.chapters.filter((ch) => completedChapters[`${subjectId}:${ch}`]).length;
+  const progressPct = Math.round((completedCount / totalChapters) * 100);
+
+  const filteredChapters = subject.chapters.filter((ch) =>
+    ch.toLowerCase().includes(chapterSearch.toLowerCase())
+  );
 
   const jsonLd = [
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://ssc-tutor-ai.vercel.app/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Subjects",
-          "item": "https://ssc-tutor-ai.vercel.app/subjects"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "name": subject.name,
-          "item": `https://ssc-tutor-ai.vercel.app${url}`
-        }
-      ]
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://ssc-tutor-ai.vercel.app/" },
+        { "@type": "ListItem", position: 2, name: "Subjects", item: "https://ssc-tutor-ai.vercel.app/subjects" },
+        { "@type": "ListItem", position: 3, name: subject.name, item: `https://ssc-tutor-ai.vercel.app${url}` },
+      ],
     },
     {
       "@context": "https://schema.org",
       "@type": "Course",
-      "name": `SSC ${subject.name}`,
-      "description": `Study ${subject.name} for SSC. Chapter-wise interactive guide and AI explanations.`,
-      "provider": {
+      name: `SSC ${subject.name}`,
+      description: `Chapter-wise digital study guide, formulas, board Q&A, and printable notes for SSC ${subject.name}.`,
+      provider: {
         "@type": "EducationalOrganization",
-        "name": "SSC Tutor AI",
-        "sameAs": "https://ssc-tutor-ai.vercel.app/"
-      }
-    }
+        name: "SSC Tutor AI",
+        sameAs: "https://ssc-tutor-ai.vercel.app/",
+      },
+    },
   ];
 
+  const markdownClasses = cn(
+    "prose prose-slate dark:prose-invert max-w-none break-words text-sm sm:text-[15px]",
+    "prose-p:my-2 prose-p:leading-[1.8]",
+    "prose-ul:my-2 prose-li:my-1 prose-li:leading-[1.75]",
+    "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+    "[&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1.5"
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-10 sm:py-12 transition-colors">
-      <SEO 
-        title={`SSC ${subject.name} | টেস্ট পেপার ও প্রশ্ন সমাধান | SSC Tutor AI`} 
-        description={`এসএসসি ${subject.name} বিষয়ের অধ্যায়ভিত্তিক নোট, বিগত 7 বছরের বোর্ড প্রশ্নব্যাংক, মডেল টেস্ট এবং সার্বক্ষণিক এআই শিক্ষক সহায়তা।`} 
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-6 sm:py-10 transition-colors font-bn">
+      <SEO
+        title={`SSC ${subject.name} | ডিজিটাল গাইড বই ও প্রশ্ন সমাধান — SSC Tutor AI`}
+        description={`এসএসসি ${subject.name} বিষয়ের প্রতিটি অধ্যায়ের সহজ ডিজিটাল গাইড, সূত্র, জ্ঞানমূলক ও অনুধাবনমূলক প্রশ্নোত্তর এবং প্রিন্টযোগ্য A4 PDF কপি।`}
         href={url}
         jsonLd={jsonLd}
       />
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <Link to="/subjects" className="mb-6 sm:mb-8 inline-flex items-center text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Subjects
-        </Link>
-        
-        <div className="mb-8 sm:mb-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">{subject.name}</h1>
-            <p className="mt-2 sm:mt-3 text-base sm:text-lg text-slate-600 dark:text-slate-300 font-bn">অধ্যায়সমূহ নির্বাচন করো</p>
-          </div>
-          <button 
-            onClick={handleBookmark}
-            disabled={isBookmarked}
-            className={`self-start sm:self-auto flex items-center px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-              isBookmarked 
-                ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400' 
-                : 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-300 border border-primary-200 dark:border-primary-800 hover:bg-primary-100 dark:hover:bg-primary-900/60 shadow-sm'
-            }`}
+
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
+        {/* Top Back Link & Actions */}
+        <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/subjects"
+            className="inline-flex items-center text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
           >
-            <BookmarkPlus className="h-4 w-4 mr-2" />
-            {isBookmarked ? 'Saved' : 'Bookmark'}
-          </button>
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            <span>সকল বিষয় ও গাইড</span>
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <a
+              href="https://nctb.gov.bd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary-600 transition-colors"
+            >
+              <span>NCTB মূল বই</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+
+            <button
+              onClick={handleBookmark}
+              disabled={isBookmarked}
+              className={cn(
+                "flex items-center px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all",
+                isBookmarked
+                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                  : "bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-300 border border-primary-200 dark:border-primary-800 hover:bg-primary-100 shadow-xs"
+              )}
+            >
+              <BookmarkPlus className="h-3.5 w-3.5 mr-1.5" />
+              {isBookmarked ? "সেভ করা আছে" : "বুকমার্ক"}
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:gap-4 sm:grid-cols-2">
-          {subject.chapters.map((chapter: string, idx: number) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: idx * 0.04 }}
-            >
-              <Link
-                to={`/tutor?subject=${encodeURIComponent(subject.name)}&chapter=${encodeURIComponent(chapter)}&prompt=${encodeURIComponent(`${chapter} অধ্যায়টি সহজ ভাষায় ও বাস্তব উদাহরণ দিয়ে বুঝিয়ে দাও ভাইয়া`)}`}
-                className="group flex items-center justify-between rounded-2xl bg-white dark:bg-slate-950 p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-md hover:border-primary-400 dark:hover:border-primary-600 active:scale-[0.99]"
+        {/* Subject Hero Banner + Progress Tracker */}
+        <div className="no-print mb-6 sm:mb-8 rounded-2xl bg-white dark:bg-slate-950 p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                  Subject Code: {subject.code}
+                </span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {totalChapters}টি অধ্যায় • ডিজিটাল গাইড ও প্রিন্ট কপি
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
+                {subject.name}
+              </h1>
+            </div>
+
+            {/* Syllabus Completion Progress Meter */}
+            <div className="w-full md:w-72 bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200/80 dark:border-slate-800">
+              <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                <span className="text-slate-700 dark:text-slate-300">অধ্যায় প্রস্তুতি অগ্রগতি</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-mono">
+                  {completedCount}/{totalChapters} ({progressPct}%)
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 transition-all duration-500 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Split Workspace: Left Chapter Index, Right Digital Guide Reader */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Chapter List Panel (On mobile hidden while viewing an open chapter guide) */}
+          <div
+            className={cn(
+              "no-print lg:col-span-4 space-y-3",
+              selectedChapter ? "hidden lg:block" : "block"
+            )}
+          >
+            <div className="rounded-2xl bg-white dark:bg-slate-950 p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-primary-600" />
+                  <span>অধ্যায় সূচিপত্র</span>
+                </h2>
+                <span className="text-[11px] text-slate-400">গাইড খুলতে ক্লিক করো</span>
+              </div>
+
+              {subject.chapters.length > 6 && (
+                <div className="relative mb-3">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={chapterSearch}
+                    onChange={(e) => setChapterSearch(e.target.value)}
+                    placeholder="অধ্যায় খুঁজুন..."
+                    className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-primary-500"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-2 max-h-[65vh] lg:max-h-[72vh] overflow-y-auto pr-1 custom-scrollbar">
+                {filteredChapters.map((chapter) => {
+                  const realIdx = subject.chapters.indexOf(chapter);
+                  const isSelected = selectedChapter === chapter;
+                  const isDone = !!completedChapters[`${subjectId}:${chapter}`];
+
+                  return (
+                    <div
+                      key={chapter}
+                      className={cn(
+                        "flex items-center gap-2 p-2.5 sm:p-3 rounded-xl border transition-all",
+                        isSelected
+                          ? "bg-primary-50/90 dark:bg-primary-950/50 border-primary-300 dark:border-primary-700 shadow-xs"
+                          : "bg-slate-50/60 dark:bg-slate-900/50 border-slate-200/70 dark:border-slate-800 hover:border-primary-300 dark:hover:border-primary-700"
+                      )}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleChapterComplete(subjectId || "", chapter)}
+                        title={isDone ? "অসম্পূর্ণ হিসেবে চিহ্নিত করো" : "পড়া শেষ হলে টিক দাও"}
+                        className="shrink-0 text-slate-400 hover:text-emerald-600 transition-colors p-0.5"
+                      >
+                        {isDone ? (
+                          <CheckCircle2 className="h-5 w-5 text-emerald-500 fill-emerald-500/15" />
+                        ) : (
+                          <Circle className="h-5 w-5" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => loadChapterGuide(chapter)}
+                        className="flex-1 text-left min-w-0 flex items-center justify-between gap-2 group"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-[11px] font-mono font-bold text-primary-600 dark:text-primary-400 block">
+                            অধ্যায় {realIdx + 1}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-sm font-semibold block truncate",
+                              isDone
+                                ? "text-slate-500 dark:text-slate-400 line-through decoration-emerald-500/40"
+                                : "text-slate-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400"
+                            )}
+                          >
+                            {chapter}
+                          </span>
+                        </div>
+                        <ChevronRight
+                          className={cn(
+                            "h-4 w-4 shrink-0 transition-transform",
+                            isSelected
+                              ? "text-primary-600 translate-x-0.5"
+                              : "text-slate-400 group-hover:translate-x-0.5"
+                          )}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Panel: Interactive Digital Chapter Guide Book Reader */}
+          <div className={cn("lg:col-span-8", !selectedChapter && "hidden lg:block")}>
+            {/* Mobile Back to Chapter Index Button */}
+            {selectedChapter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedChapter(null);
+                  setSearchParams({}, { replace: true });
+                }}
+                className="no-print lg:hidden mb-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-xs"
               >
-                <div className="flex items-center min-w-0">
-                  <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-900/40">
-                    <BookOpen className="h-5 w-5" />
+                <ArrowLeft className="h-4 w-4 text-primary-600" />
+                <span>অধ্যায় তালিকায় ফিরে যাও</span>
+              </button>
+            )}
+
+            {!selectedChapter ? (
+              <div className="rounded-2xl bg-white dark:bg-slate-950 p-10 text-center border border-slate-200 dark:border-slate-800 shadow-xs min-h-[420px] flex flex-col items-center justify-center">
+                <div className="h-16 w-16 rounded-2xl bg-primary-50 dark:bg-primary-950/60 flex items-center justify-center mb-4 text-primary-600">
+                  <FileText className="h-8 w-8" />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                  যেকোনো অধ্যায় নির্বাচন করো
+                </h3>
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
+                  বাম পাশের সূচিপত্র থেকে অধ্যায় বেছে নিলেই সহজ ভাষায় সম্পূর্ণ ডিজিটাল গাইড, সূত্র, ক ও খ বোর্ড প্রশ্নোত্তর এবং A4 প্রিন্ট/PDF কপি পেয়ে যাবে।
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Action Toolbar (Read Tabs, Print, PDF, AI Tutor, Practice) */}
+                <div className="no-print rounded-2xl bg-white dark:bg-slate-950 p-3 sm:p-4 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {[
+                        { id: "all", label: "পূর্ণ গাইড" },
+                        { id: "notes", label: "সারাংশ ও সূত্র" },
+                        { id: "qa", label: "ক ও খ প্রশ্নোত্তর" },
+                        { id: "tips", label: "CQ ও MCQ টিপস" },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          onClick={() => setActiveTab(tab.id as any)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-xl text-xs font-bold transition-all",
+                            activeTab === tab.id
+                              ? "bg-primary-600 text-white shadow-xs"
+                              : "bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
+                          )}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => loadChapterGuide(selectedChapter, true)}
+                        disabled={isLoadingGuide}
+                        title="গাইডটি নতুন করে জেনারেট করো"
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40"
+                      >
+                        <RotateCcw className={cn("h-4 w-4", isLoadingGuide && "animate-spin")} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        disabled={!guideData || isLoadingGuide}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>প্রিন্ট</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleDownloadPDF}
+                        disabled={!guideData || isLoadingGuide || isDownloadingPdf}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs disabled:opacity-40 transition-colors"
+                      >
+                        {isDownloadingPdf ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        <span>PDF কপি</span>
+                      </button>
+                    </div>
                   </div>
-                  <h3 className="ml-3.5 text-base sm:text-lg font-semibold text-slate-900 dark:text-white font-bn truncate">{chapter}</h3>
+
+                  {/* World-Class Tutor Quick Study Bridges */}
+                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                    <Link
+                      to={`/tutor?subject=${encodeURIComponent(subject.name)}&chapter=${encodeURIComponent(
+                        selectedChapter
+                      )}&prompt=${encodeURIComponent(
+                        `${selectedChapter} অধ্যায়টি সহজ ভাষায় ও বাস্তব উদাহরণ দিয়ে বুঝিয়ে দাও ভাইয়া`
+                      )}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800 text-xs font-bold hover:bg-primary-100 transition-colors"
+                    >
+                      <Bot className="h-3.5 w-3.5" />
+                      <span>টিউটরের কাছে বোঝো</span>
+                    </Link>
+
+                    <Link
+                      to={`/practice?subject=${encodeURIComponent(subjectId || "physics")}&chapter=${encodeURIComponent(
+                        selectedChapter
+                      )}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold hover:bg-amber-100 transition-colors"
+                    >
+                      <BrainCircuit className="h-3.5 w-3.5" />
+                      <span>এই অধ্যায়ের কুইজ দাও</span>
+                    </Link>
+
+                    <Link
+                      to={`/model-tests?mode=test_paper&subject=${encodeURIComponent(subjectId || "physics")}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 text-xs font-bold hover:bg-slate-200 transition-colors"
+                    >
+                      <Landmark className="h-3.5 w-3.5 text-emerald-600" />
+                      <span>বোর্ড টেস্ট পেপার</span>
+                    </Link>
+                  </div>
                 </div>
-                <div className="text-xs sm:text-sm font-semibold text-primary-600 dark:text-primary-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2">
-                  Study &rarr;
-                </div>
-              </Link>
-            </motion.div>
-          ))}
+
+                {/* Loading State */}
+                {isLoadingGuide && (
+                  <div className="rounded-2xl bg-white dark:bg-slate-950 p-10 sm:p-14 text-center border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center justify-center min-h-[360px]">
+                    <Loader2 className="h-10 w-10 text-primary-600 animate-spin mb-4" />
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      &ldquo;{selectedChapter}&rdquo; অধ্যায়ের ডিজিটাল গাইড তৈরি হচ্ছে...
+                    </h3>
+                    <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
+                      সহজ সারাংশ, সূত্র, বোর্ড পরীক্ষার ক ও খ প্রশ্নোত্তর এবং শর্টকাট টিপস সাজানো হচ্ছে। একবার লোড হলে এটি অফলাইনের মতো দ্রুত খুলবে!
+                    </p>
+                  </div>
+                )}
+
+                {/* Error State */}
+                {!isLoadingGuide && guideError && (
+                  <div className="rounded-2xl bg-red-50 dark:bg-red-950/30 p-6 sm:p-8 text-center border border-red-200 dark:border-red-900">
+                    <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-3">
+                      {guideError}
+                    </p>
+                    <button
+                      onClick={() => loadChapterGuide(selectedChapter, true)}
+                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors"
+                    >
+                      আবার চেষ্টা করো
+                    </button>
+                  </div>
+                )}
+
+                {/* Printable Authentic Guide Book Document */}
+                {!isLoadingGuide && guideData && (
+                  <div
+                    id="ssc-chapter-guide"
+                    ref={guidePrintRef}
+                    className="relative rounded-2xl bg-white dark:bg-slate-950 p-5 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden"
+                  >
+                    {/* Subtle Watermark */}
+                    <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center opacity-[0.03] dark:opacity-[0.04]">
+                      <span className="font-sans text-4xl sm:text-6xl font-black tracking-widest -rotate-12 text-slate-900 dark:text-white">
+                        SSC TUTOR AI
+                      </span>
+                    </div>
+
+                    {/* Guide Header */}
+                    <div className="relative z-10 pb-5 mb-6 border-b-2 border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">
+                          <span className="uppercase tracking-wider font-sans">
+                            SSC DIGITAL GUIDE BOOK • CODE {subject.code}
+                          </span>
+                        </div>
+                        <h2 className="text-xl sm:text-2xl font-black text-slate-950 dark:text-white leading-snug">
+                          {selectedChapter}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                          বিষয়: {subject.name} • এনসিটিবি কারিকুলাম ও বোর্ড পরীক্ষা নির্দেশিকা
+                        </p>
+                      </div>
+
+                      <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                        ssc-tutor-ai.vercel.app
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 space-y-7">
+                      {/* Section 1: Overview & Key Points & Formulas */}
+                      {(activeTab === "all" || activeTab === "notes") && (
+                        <>
+                          <section>
+                            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                              <Sparkles className="h-4 w-4 text-primary-600 shrink-0" />
+                              <span>অধ্যায়ের মূল কথা ও সহজ সারাংশ</span>
+                            </h3>
+                            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800">
+                              <div className={markdownClasses}>
+                                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                                  {guideData.overview}
+                                </ReactMarkdown>
+                              </div>
+                            </div>
+                          </section>
+
+                          {guideData.formulasOrRules?.length > 0 && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <Calculator className="h-4 w-4 text-emerald-600 shrink-0" />
+                                <span>এক নজরে গুরুত্বপূর্ণ সূত্র ও মূল নিয়মাবলি</span>
+                              </h3>
+                              <div className="grid grid-cols-1 gap-2.5">
+                                {guideData.formulasOrRules.map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-start gap-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 border border-emerald-200/70 dark:border-emerald-800/50"
+                                  >
+                                    <span className="font-mono text-xs font-black bg-emerald-600 text-white h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5">
+                                      {idx + 1}
+                                    </span>
+                                    <div className={markdownClasses}>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
+                                      >
+                                        {item}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+
+                          {guideData.keyPoints?.length > 0 && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <BookOpen className="h-4 w-4 text-primary-600 shrink-0" />
+                                <span>টপিকভিত্তিক সহজ ব্যাখ্যা ও সংজ্ঞা</span>
+                              </h3>
+                              <div className="space-y-3">
+                                {guideData.keyPoints.map((kp, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="rounded-xl bg-white dark:bg-slate-900/50 p-4 border border-slate-200 dark:border-slate-800"
+                                  >
+                                    <h4 className="font-bold text-sm sm:text-base text-primary-700 dark:text-primary-400 mb-1.5">
+                                      {idx + 1}. {kp.title}
+                                    </h4>
+                                    <div className={markdownClasses}>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
+                                      >
+                                        {kp.explanation}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+                        </>
+                      )}
+
+                      {/* Section 2: Knowledge (ক) & Comprehension (খ) Q&A */}
+                      {(activeTab === "all" || activeTab === "qa") && (
+                        <>
+                          {guideData.knowledgeQuestions?.length > 0 && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <Award className="h-4 w-4 text-amber-600 shrink-0" />
+                                <span>বোর্ড পরীক্ষার গুরুত্বপূর্ণ জ্ঞানমূলক (ক - 1 নম্বর)</span>
+                              </h3>
+                              <div className="space-y-3">
+                                {guideData.knowledgeQuestions.map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
+                                  >
+                                    <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+                                      <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                                        প্রশ্ন {idx + 1}: {item.q}
+                                      </p>
+                                      {item.boardHint && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 shrink-0">
+                                          {item.boardHint}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed pl-2 border-l-2 border-emerald-500">
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
+                                      >
+                                        {`**উত্তর:** ${item.a}`}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+
+                          {guideData.comprehensionQuestions?.length > 0 && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <FileText className="h-4 w-4 text-indigo-600 shrink-0" />
+                                <span>গুরুত্বপূর্ণ অনুধাবনমূলক প্রশ্নোত্তর (খ - 2 নম্বর)</span>
+                              </h3>
+                              <div className="space-y-3">
+                                {guideData.comprehensionQuestions.map((item, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="rounded-xl bg-slate-50 dark:bg-slate-900/60 p-4 border border-slate-200/80 dark:border-slate-800"
+                                  >
+                                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                      <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                                        প্রশ্ন {idx + 1}: {item.q}
+                                      </p>
+                                      {item.boardHint && (
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 shrink-0">
+                                          {item.boardHint}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className={cn(markdownClasses, "pl-3 border-l-2 border-indigo-500")}>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
+                                      >
+                                        {item.a}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </section>
+                          )}
+                        </>
+                      )}
+
+                      {/* Section 3: CQ Strategy & MCQ Tricks */}
+                      {(activeTab === "all" || activeTab === "tips") && (
+                        <>
+                          {guideData.cqStrategy && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <BrainCircuit className="h-4 w-4 text-primary-600 shrink-0" />
+                                <span>সৃজনশীল (গ ও ঘ) পূর্ণ নম্বর পাওয়ার কৌশল</span>
+                              </h3>
+                              <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 p-4 border border-blue-200/70 dark:border-blue-800/50">
+                                <div className={markdownClasses}>
+                                  <ReactMarkdown
+                                    remarkPlugins={[remarkGfm, remarkMath]}
+                                    rehypePlugins={[rehypeKatex]}
+                                  >
+                                    {guideData.cqStrategy}
+                                  </ReactMarkdown>
+                                </div>
+                              </div>
+                            </section>
+                          )}
+
+                          {guideData.mcqTricks?.length > 0 && (
+                            <section>
+                              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
+                                <Lightbulb className="h-4 w-4 text-amber-500 shrink-0" />
+                                <span>বহুনির্বাচনি (MCQ) শর্টকাট টিপস ও সতর্কতা</span>
+                              </h3>
+                              <ul className="space-y-2">
+                                {guideData.mcqTricks.map((tip, idx) => (
+                                  <li
+                                    key={idx}
+                                    className="flex items-start gap-2.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 p-3.5 border border-amber-200/70 dark:border-amber-800/50 text-sm text-slate-800 dark:text-slate-200"
+                                  >
+                                    <span className="font-bold text-amber-600 shrink-0">★</span>
+                                    <div className={markdownClasses}>
+                                      <ReactMarkdown
+                                        remarkPlugins={[remarkGfm, remarkMath]}
+                                        rehypePlugins={[rehypeKatex]}
+                                      >
+                                        {tip}
+                                      </ReactMarkdown>
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
+                            </section>
+                          )}
+                        </>
+                      )}
+
+                      {/* Official Guide Watermark & Copyright Attribution Footer */}
+                      <div className="pt-5 mt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
+                        <span>
+                          SSC TUTOR AI • এনসিটিবি সিলেবাসভিত্তিক ফ্রি ডিজিটাল গাইড সংস্করণ
+                        </span>
+                        <span className="font-mono">ssc-tutor-ai.vercel.app</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

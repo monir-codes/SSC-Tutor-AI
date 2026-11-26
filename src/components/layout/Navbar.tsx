@@ -200,7 +200,7 @@ export function Navbar() {
                     : "text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100/70 dark:hover:bg-slate-900"
                 )}
               >
-                <span>বিষয়সমূহ</span>
+                <span>বিষয় ও গাইড</span>
                 <ChevronDown
                   className={cn(
                     "h-4 w-4 text-slate-400 transition-transform duration-200",
@@ -431,7 +431,7 @@ export function Navbar() {
                   >
                     <span className="flex items-center gap-2">
                       <BookOpen className="h-4 w-4 text-slate-500" />
-                      <span>বিষয়সমূহ ও সাজেশন</span>
+                      <span>ডিজিটাল গাইড ও বিষয়সমূহ</span>
                     </span>
                     <ChevronDown
                       className={cn(
@@ -443,6 +443,12 @@ export function Navbar() {
 
                   {mobileSubjectsExpanded && (
                     <div className="px-3 pb-3 pt-1 space-y-1 bg-slate-50 dark:bg-slate-900/50">
+                      <Link
+                        to="/subjects"
+                        className="flex items-center justify-between py-2 px-2.5 rounded-lg text-xs font-extrabold text-primary-700 dark:text-primary-400 bg-primary-50/70 dark:bg-primary-950/40 mb-1"
+                      >
+                        <span>সকল গাইড বই একসাথে &rarr;</span>
+                      </Link>
                       {subjectCategories.flatMap((c) => c.items).map((item) => (
                         <Link
                           key={item.code}

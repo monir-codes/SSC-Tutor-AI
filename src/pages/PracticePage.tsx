@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   BrainCircuit,
   Loader2,
@@ -77,9 +77,31 @@ type Question = {
 };
 
 export function PracticePage() {
-  const [stream, setStream] = useState<keyof typeof subjectData>("science");
-  const [subject, setSubject] = useState("physics");
-  const [chapter, setChapter] = useState("");
+  const [searchParams] = useSearchParams();
+  const initialSubjectParam = searchParams.get("subject") || "physics";
+  const initialChapterParam = searchParams.get("chapter") || "";
+
+  const inferStream = (subId: string): keyof typeof subjectData => {
+    if (subjectData.humanities.some((s) => s.id === subId)) return "humanities";
+    if (subjectData.commerce.some((s) => s.id === subId)) return "commerce";
+    return "science";
+  };
+
+  const [stream, setStream] = useState<keyof typeof subjectData>(() => inferStream(initialSubjectParam));
+  const [subject, setSubject] = useState(initialSubjectParam);
+  const [chapter, setChapter] = useState(initialChapterParam);
+
+  useEffect(() => {
+    const sub = searchParams.get("subject");
+    const chap = searchParams.get("chapter");
+    if (sub) {
+      setStream(inferStream(sub));
+      setSubject(sub);
+    }
+    if (chap !== null) {
+      setChapter(chap);
+    }
+  }, [searchParams]);
   const [board, setBoard] = useState("all");
   const [year, setYear] = useState("all");
   const [difficulty, setDifficulty] = useState("Board Standard");

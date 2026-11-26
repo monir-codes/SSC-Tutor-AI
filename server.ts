@@ -1,6 +1,5 @@
 import express from "express";
 import path from "path";
-import https from "https";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
@@ -353,54 +352,74 @@ Generate exactly ${mcqCount} MCQs in \`questions\` and ${cqCount} Creative Quest
     });
   });
 
-  app.get("/api/tts", async (req, res) => {
-    const rawText = (req.query.text || "") as string;
-    const text = rawText.replace(/\s+/g, " ").trim();
-    if (!text) {
-      return res.status(400).json({ error: "Text is required" });
+  // Digital Study Guide Generator (Chapter-wise Authentic NCTB Notes & Q&A)
+  app.post("/api/guide", async (req, res) => {
+    await runWithKeyRotation(res, async (ai) => {
+      const { subject, subjectCode, chapter } = req.body || {};
+      if (!subject || !chapter) {
+        return res.status(400).json({ error: "Subject and chapter are required." });
+      }
+
+      const prompt = `You are a world-class SSC (Bangladesh NCTB curriculum) master educator and guidebook author (like the highest quality academic study guides in Bangladesh).
+
+Create an easy-to-understand, authentic, exam-focused Digital Study Guide for:
+Subject: ${subject} (Code: ${subjectCode || "SSC"})
+Chapter: ${chapter}
+
+CRITICAL QUALITY & STYLE RULES:
+1. Language: Clear, warm, effortless conversational Bengali (সহজ বাংলা). Keep every point crisp, student-friendly, and directly useful—NO bloated filler.
+2. Authentic NCTB Alignment: 100% aligned with the Bangladesh NCTB textbook & SSC Board Exam patterns (Dhaka, Rajshahi, Chattogram, Cumilla, Jashore, Sylhet, Barishal, Dinajpur, Mymensingh).
+3. Math & Science: Use LaTeX inline \`$...$\` for formulas, symbols, and equations (e.g., \`$F = ma$\`, \`$H_2SO_4$\`).
+4. NUMERAL RULE: ALWAYS use standard English/Arabic numerals (1, 2, 3, 2024, 25) for all numbers, marks, and years. NEVER use Bengali digits (০, ১, ২, ৩).
+5. Return ONLY a raw valid JSON object matching this exact schema:
+
+{
+  "chapterTitle": "${chapter}",
+  "subjectName": "${subject}",
+  "overview": "2 short airy paragraphs (separated by \\n\\n) explaining what this chapter is really about in simple everyday words, plus why it matters for SSC.",
+  "keyPoints": [
+    {
+      "title": "গুরুত্বপূর্ণ টপিক বা সংজ্ঞার নাম",
+      "explanation": "2-3 সহজ লাইনে মূল কথা ও 1টি বাস্তব উদাহরণ।"
     }
+  ],
+  "formulasOrRules": [
+    "সূত্র বা নিয়ম 1 (যেমন: বেগ $v = \\\\frac{s}{t}$, একক $m/s$ — কোথায় ব্যবহৃত হয় তা 1 লাইনে)"
+  ],
+  "knowledgeQuestions": [
+    {
+      "q": "1 নম্বরের জ্ঞানমূলক প্রশ্ন (ক)?",
+      "a": "একদম নিখুঁত 1-2 লাইনের বোর্ড স্ট্যান্ডার্ড উত্তর।",
+      "boardHint": "ঢাকা 2024, রাজশাহী 2023"
+    }
+  ],
+  "comprehensionQuestions": [
+    {
+      "q": "2 নম্বরের অনুধাবনমূলক প্রশ্ন (খ) — যেমন '...বলতে কী বোঝায়?' বা 'কেন ঘটে?'",
+      "a": "বোর্ড নিয়ম অনুযায়ী 2 প্যারায় স্পষ্ট ব্যাখ্যা (প্রথম প্যারায় মূল উত্তর, দ্বিতীয় প্যারায় কারণ/ব্যাখ্যা)।",
+      "boardHint": "চট্টগ্রাম 2023, যশোর 2022"
+    }
+  ],
+  "cqStrategy": "এই অধ্যায় থেকে গ (3 নম্বর) ও ঘ (4 নম্বর) সৃজনশীল প্রশ্ন কোন কোন টপিক থেকে আসে এবং পুরো নম্বর পাওয়ার কৌশল (সংক্ষেপে 3-4 লাইন)।",
+  "mcqTricks": [
+    "বহুনির্বাচনি (MCQ) দ্রুত সমাধানের শর্টকাট টিপস ও কমন ভুল এড়ানোর উপায়..."
+  ]
+}
 
-    const chunk = text.slice(0, 180);
-    const encoded = encodeURIComponent(chunk);
-    const hasBengali = /[\u0980-\u09FF]/.test(chunk);
-    const lang = hasBengali ? "bn" : "en";
-    const clients = ["tw-ob", "gtx"];
+Generate 4-5 \`keyPoints\`, 3-5 \`formulasOrRules\`, 5 \`knowledgeQuestions\`, 4 \`comprehensionQuestions\`, and 3 \`mcqTricks\`.`;
 
-    const fetchTts = (url: string): Promise<{ statusCode: number; stream: any }> =>
-      new Promise((resolve, reject) => {
-        const r = https.get(
-          url,
-          {
-            headers: {
-              "User-Agent":
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-              Referer: "https://translate.google.com/",
-              Accept: "audio/mpeg, audio/*;q=0.9, */*;q=0.8",
-            },
-          },
-          (ttsRes) => resolve({ statusCode: ttsRes.statusCode || 500, stream: ttsRes })
-        );
-        r.on("error", reject);
-        r.setTimeout(10000, () => r.destroy(new Error("TTS timeout")));
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.3,
+        },
       });
 
-    for (const client of clients) {
-      try {
-        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=${client}&q=${encoded}`;
-        const result = await fetchTts(url);
-        if (result.statusCode === 200) {
-          res.setHeader("Content-Type", "audio/mpeg");
-          res.setHeader("Cache-Control", "public, max-age=86400");
-          result.stream.pipe(res);
-          return;
-        }
-        result.stream.resume();
-      } catch (err) {
-        console.warn(`Local TTS client ${client} failed:`, err);
-      }
-    }
-
-    return res.status(502).json({ error: "TTS upstream failed" });
+      const parsed = JSON.parse(response.text || "{}");
+      res.json(parsed);
+    });
   });
 
   app.get("/api/health", (req, res) => {
