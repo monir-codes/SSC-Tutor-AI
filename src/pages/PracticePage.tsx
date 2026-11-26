@@ -441,7 +441,7 @@ export function PracticePage() {
                             <Bot className="h-3.5 w-3.5 mr-1" /> শিক্ষকের সাথে চ্যাটে বোঝো
                           </Link>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 font-bn leading-relaxed">
+                        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mb-4 font-bn leading-[1.75]">
                           {q.explanation}
                         </p>
 
@@ -451,7 +451,7 @@ export function PracticePage() {
                               <HelpCircle className="h-3.5 w-3.5" />
                               <span>মনে রাখার শর্টকাট টিপস</span>
                             </h4>
-                            <p className="text-xs sm:text-sm text-primary-700 dark:text-primary-300 font-bn">
+                            <p className="text-xs sm:text-sm text-primary-700 dark:text-primary-300 font-bn leading-[1.7]">
                               {q.tips}
                             </p>
                           </div>
@@ -467,7 +467,7 @@ export function PracticePage() {
                   <button
                     onClick={submitPractice}
                     disabled={Object.keys(answers).length !== questions.length}
-                    className="flex items-center space-x-2 rounded-xl bg-slate-900 dark:bg-primary-600 px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-slate-800 dark:hover:bg-primary-700 active:scale-95 disabled:opacity-50 shadow-md font-bn"
+                    className="w-full sm:w-auto flex items-center justify-center space-x-2 rounded-xl bg-slate-900 dark:bg-primary-600 px-6 py-3.5 text-sm font-bold text-white transition-all hover:bg-slate-800 dark:hover:bg-primary-700 active:scale-95 disabled:opacity-50 shadow-md font-bn"
                   >
                     <span>উত্তর জমা দাও (Submit Answers)</span>
                     <ArrowRight className="h-4 w-4" />

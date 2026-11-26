@@ -137,7 +137,7 @@ export function SubjectPage() {
               transition={{ duration: 0.3, delay: idx * 0.04 }}
             >
               <Link
-                to={`/tutor?subject=${encodeURIComponent(subject.name)}&chapter=${encodeURIComponent(chapter)}&prompt=Explain the chapter ${chapter} from ${subject.name}`}
+                to={`/tutor?subject=${encodeURIComponent(subject.name)}&chapter=${encodeURIComponent(chapter)}&prompt=${encodeURIComponent(`${chapter} অধ্যায়টি সহজ ভাষায় ও বাস্তব উদাহরণ দিয়ে বুঝিয়ে দাও ভাইয়া`)}`}
                 className="group flex items-center justify-between rounded-2xl bg-white dark:bg-slate-950 p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 transition-all hover:shadow-md hover:border-primary-400 dark:hover:border-primary-600 active:scale-[0.99]"
               >
                 <div className="flex items-center min-w-0">

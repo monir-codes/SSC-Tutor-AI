@@ -112,10 +112,17 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const isTutorPage = location.pathname === "/tutor";
+
   return (
     <header className="sticky top-0 z-50 w-full transition-all duration-200">
-      {/* Top Utility Strip (Crisp & Responsive) */}
-      <div className="bg-slate-900 text-slate-300 border-b border-slate-800 text-[11px] sm:text-xs font-bn py-1.5 px-3 sm:px-6 lg:px-8">
+      {/* Top Utility Strip (Hidden on mobile during Tutor Chat to maximize chat viewport) */}
+      <div
+        className={cn(
+          "bg-slate-900 text-slate-300 border-b border-slate-800 text-[11px] sm:text-xs font-bn py-1.5 px-3 sm:px-6 lg:px-8",
+          isTutorPage && "hidden lg:block"
+        )}
+      >
         <div className="mx-auto max-w-7xl flex items-center justify-between gap-2">
           <div className="flex items-center space-x-1.5 sm:space-x-2 min-w-0">
             <span className="flex h-2 w-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
@@ -136,7 +143,12 @@ export function Navbar() {
 
       {/* Main Navigation Bar */}
       <nav className="w-full border-b border-slate-200/90 bg-white/95 backdrop-blur-md dark:bg-slate-950/95 dark:border-slate-800/90 shadow-xs">
-        <div className="mx-auto flex h-16 sm:h-18 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 gap-2">
+        <div
+          className={cn(
+            "mx-auto flex max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 gap-2",
+            isTutorPage ? "h-13 sm:h-16" : "h-16 sm:h-18"
+          )}
+        >
           
           {/* Logo & Brand Identity */}
           <Link

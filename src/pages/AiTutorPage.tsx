@@ -41,6 +41,9 @@ import { toCanvas } from "html-to-image";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
 
+const INITIAL_GREETING =
+  "আসসালামু আলাইকুম ও হ্যালো! 👋 আমি তোমার এসএসসি টিউটর ভাইয়া।\n\nপাঠ্যবইয়ের যেকোনো বিষয়, কঠিন অংক বা বোর্ড প্রশ্নে আটকে গেলে নিচে লিখে জানাও—আমি মানুষের মতো সহজ উদাহরণ দিয়ে ধাপে ধাপে বুঝিয়ে দেব!";
+
 const QUICK_SUGGESTIONS = [
   { text: "নিউটনের 3টি গতিসূত্র রিকশা ও ক্রিকেটের বাস্তব উদাহরণ দিয়ে বুঝিয়ে বলো ভাইয়া", icon: "⚡" },
   { text: "পর্যায় সারণির গ্রুপ ও পর্যায় চেনার সহজ টেকনিক বুঝিয়ে দাও", icon: "🧪" },
@@ -81,6 +84,7 @@ export function AiTutorPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasInitialized = useRef(false);
   const recognition = useRef<any>(null);
   const isAutoScrollEnabled = useRef(true);
@@ -91,8 +95,7 @@ export function AiTutorPage() {
     {
       id: "init",
       role: "assistant",
-      content:
-        "হ্যালো! আমি তোমার পার্সোনাল এআই টিউটর। ফ্রি এপিআই (Free API) লিমিট থাকায় আমার উত্তর দিতে মাঝে মাঝে একটু সময় লাগতে পারে, দয়া করে একটু অপেক্ষা করো। এসএসসি পরীক্ষার যেকোনো বিষয়ের কোনো টপিক বুঝতে অসুবিধা হলে আমাকে জিজ্ঞেস করতে পারো।",
+      content: INITIAL_GREETING,
       timestamp: Date.now(),
     } as ChatMessage,
   ];
@@ -193,10 +196,18 @@ export function AiTutorPage() {
     }
   };
 
-  // High-Quality Native Bengali Audio Engine (Male/Female Teacher Voice & Pace Control)
+  // Auto-resize textarea height cleanly as user types
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }, [input]);
+
+  // High-Quality Cross-Device Bengali Audio Engine (Unlocked Single-Audio + Prefetch + Web Speech Fallback)
   interface SpeechState {
     msgId: string | null;
-    status: "idle" | "playing" | "paused";
+    status: "idle" | "loading" | "playing" | "paused";
     chunkIndex: number;
     totalChunks: number;
   }
@@ -208,16 +219,27 @@ export function AiTutorPage() {
     totalChunks: 0,
   });
 
-  const [voiceGender, setVoiceGender] = useState<"male" | "female">("male");
-  const [voiceSpeed, setVoiceSpeed] = useState<number>(0.88);
+  const [voiceSpeed, setVoiceSpeed] = useState<number>(1.0);
 
-  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const persistentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const prefetchedBlobsRef = useRef<Record<number, string>>({});
   const speechChunksRef = useRef<string[]>([]);
   const activeMsgIdRef = useRef<string | null>(null);
+  const playTokenRef = useRef<number>(0);
+
+  const clearPrefetchedBlobs = () => {
+    Object.values(prefetchedBlobsRef.current).forEach((url) => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {}
+    });
+    prefetchedBlobsRef.current = {};
+  };
 
   const cleanTextForBanglaTTS = (raw: string): string => {
     return raw
       .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, " ")
       .replace(/\$\$([\s\S]*?)\$\$/g, (_, math) => `সমীকরণ: ${math}`)
       .replace(/\$([^$]+)\$/g, (_, math) => math)
       .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$1 ভাগ $2")
@@ -228,8 +250,8 @@ export function AiTutorPage() {
       .replace(/\^2/g, " স্কয়ার ")
       .replace(/\^3/g, " কিউব ")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/[#*_`~>-]/g, " ")
-      .replace(/[•●▪]/g, " ")
+      .replace(/[#*_`~>|]/g, " ")
+      .replace(/[•●▪✓✔★]/g, " ")
       .replace(/m\/s\^2/gi, "মিটার পার সেকেন্ড স্কয়ার")
       .replace(/m\/s/gi, "মিটার পার সেকেন্ড")
       .replace(/kg/gi, "কেজি")
@@ -239,6 +261,7 @@ export function AiTutorPage() {
   };
 
   const splitIntoBengaliSentences = (text: string): string[] => {
+    const MAX_LEN = 140;
     const rawSentences = text
       .split(/([।?!;\n]+)/)
       .reduce((acc: string[], cur: string, idx: number) => {
@@ -254,13 +277,13 @@ export function AiTutorPage() {
     for (const item of rawSentences) {
       const trimmed = item.trim();
       if (!trimmed) continue;
-      if (trimmed.length <= 150) {
+      if (trimmed.length <= MAX_LEN) {
         chunks.push(trimmed);
       } else {
         const commaSplits = trimmed.split(/([,]+)/);
         let curChunk = "";
         for (const part of commaSplits) {
-          if ((curChunk + part).length > 150 && curChunk.length > 0) {
+          if ((curChunk + part).length > MAX_LEN && curChunk.length > 0) {
             chunks.push(curChunk.trim());
             curChunk = part;
           } else {
@@ -268,31 +291,39 @@ export function AiTutorPage() {
           }
         }
         if (curChunk.trim()) {
-          chunks.push(curChunk.trim());
+          // If still longer than MAX_LEN (no commas), split by words
+          if (curChunk.trim().length > MAX_LEN) {
+            const words = curChunk.trim().split(/\s+/);
+            let wordChunk = "";
+            for (const w of words) {
+              if ((wordChunk + " " + w).trim().length > MAX_LEN && wordChunk) {
+                chunks.push(wordChunk.trim());
+                wordChunk = w;
+              } else {
+                wordChunk = (wordChunk + " " + w).trim();
+              }
+            }
+            if (wordChunk) chunks.push(wordChunk.trim());
+          } else {
+            chunks.push(curChunk.trim());
+          }
         }
       }
     }
-    return chunks.length > 0 ? chunks : [text.slice(0, 150)];
+    return chunks.length > 0 ? chunks : [text.slice(0, MAX_LEN)];
   };
 
   const getBrowserBengaliVoice = (): SpeechSynthesisVoice | null => {
     if (typeof window === "undefined" || !window.speechSynthesis) return null;
     const voices = window.speechSynthesis.getVoices();
-    
-    // Strict filter: Voice MUST be explicitly Bengali!
     const bnVoices = voices.filter(
       (v) =>
         v.lang.toLowerCase().startsWith("bn") ||
         v.name.toLowerCase().includes("bangla") ||
         v.name.toLowerCase().includes("bengali")
     );
-    
-    // If no real Bengali voice is installed in the OS, return null so we use the authentic Bengali MP3 audio stream!
-    if (bnVoices.length === 0) {
-      return null;
-    }
+    if (bnVoices.length === 0) return null;
 
-    // 1. Try male-specific Bengali voice if available
     const maleVoice = bnVoices.find(
       (v) =>
         v.name.toLowerCase().includes("bashir") ||
@@ -300,15 +331,80 @@ export function AiTutorPage() {
         v.name.toLowerCase().includes("male") ||
         v.name.toLowerCase().includes("man")
     );
-    if (maleVoice) return maleVoice;
-
-    // 2. Return any genuine Bengali voice
-    return bnVoices[0];
+    return maleVoice || bnVoices[0];
   };
 
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const prefetchNextChunk = (chunks: string[], nextIndex: number, token: number) => {
+    if (nextIndex >= chunks.length || prefetchedBlobsRef.current[nextIndex]) return;
+    const nextUrl = `/api/tts?text=${encodeURIComponent(chunks[nextIndex])}`;
+    fetch(nextUrl)
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || playTokenRef.current !== token) return;
+        prefetchedBlobsRef.current[nextIndex] = URL.createObjectURL(blob);
+      })
+      .catch(() => {});
+  };
 
-  const playAudioChunk = (msgId: string, chunks: string[], index: number) => {
+  const playBrowserSpeechFallback = (
+    msgId: string,
+    chunks: string[],
+    index: number,
+    token: number
+  ) => {
+    if (playTokenRef.current !== token) return;
+    const bnVoice = getBrowserBengaliVoice();
+    if (!bnVoice || typeof window === "undefined" || !window.speechSynthesis) {
+      toast.error("ভয়েস চালু করা যাচ্ছে না। অনুগ্রহ করে ডিভাইসের সাউন্ড ও ইন্টারনেট চেক করুন।");
+      handleStopSpeech();
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        if (playTokenRef.current !== token) return;
+        const utterance = new SpeechSynthesisUtterance(chunks[index]);
+        utterance.voice = bnVoice;
+        utterance.lang = bnVoice.lang;
+        utterance.pitch = 1.0;
+        utterance.rate = voiceSpeed;
+
+        setSpeechState({
+          msgId,
+          status: "playing",
+          chunkIndex: index,
+          totalChunks: chunks.length,
+        });
+
+        utterance.onend = () => {
+          if (playTokenRef.current !== token) return;
+          playAudioChunk(msgId, chunks, index + 1, token);
+        };
+
+        utterance.onerror = (e: any) => {
+          if (playTokenRef.current !== token) return;
+          if (e?.error === "canceled" || e?.error === "interrupted") return;
+          toast.error("ভয়েস প্লে করতে সমস্যা হচ্ছে। অনুগ্রহ করে আবার চেষ্টা করুন।");
+          handleStopSpeech();
+        };
+
+        window.speechSynthesis.speak(utterance);
+      }, 60);
+    } catch {
+      toast.error("ভয়েস চালু করা যাচ্ছে না।");
+      handleStopSpeech();
+    }
+  };
+
+  const playAudioChunk = (
+    msgId: string,
+    chunks: string[],
+    index: number,
+    token: number
+  ) => {
+    if (playTokenRef.current !== token) return;
+
     if (index >= chunks.length) {
       setSpeechState({
         msgId: null,
@@ -317,93 +413,58 @@ export function AiTutorPage() {
         totalChunks: 0,
       });
       activeMsgIdRef.current = null;
-      if (currentAudioRef.current) {
-        currentAudioRef.current = null;
-      }
+      clearPrefetchedBlobs();
       return;
     }
 
     setSpeechState({
       msgId,
-      status: "playing",
+      status: index === 0 ? "loading" : "playing",
       chunkIndex: index,
       totalChunks: chunks.length,
     });
     activeMsgIdRef.current = msgId;
 
-    const chunkText = chunks[index];
-
-    // Priority 1: If browser has a genuine native Bengali voice installed
-    const bnVoice = getBrowserBengaliVoice();
-    if (bnVoice && typeof window !== "undefined" && window.speechSynthesis) {
-      try {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(chunkText);
-        utterance.voice = bnVoice;
-        utterance.lang = bnVoice.lang;
-        utterance.pitch = 0.58; // Authentic deep masculine baritone pitch
-        utterance.rate = 1.0;
-
-        utterance.onend = () => {
-          playAudioChunk(msgId, chunks, index + 1);
-        };
-
-        utterance.onerror = (e: any) => {
-          if (e?.error === "canceled" || e?.error === "interrupted") return;
-          playAudioStreamFallback(msgId, chunks, index);
-        };
-
-        window.speechSynthesis.speak(utterance);
-        return;
-      } catch (err) {
-        console.warn("SpeechSynthesis error, using authentic Bengali audio stream:", err);
-      }
+    if (!persistentAudioRef.current) {
+      persistentAudioRef.current = new Audio();
     }
+    const audio = persistentAudioRef.current;
 
-    // Priority 2: 100% Guaranteed Authentic Bengali MP3 Audio Stream
-    playAudioStreamFallback(msgId, chunks, index);
-  };
+    const cachedBlobUrl = prefetchedBlobsRef.current[index];
+    const audioUrl = cachedBlobUrl || `/api/tts?text=${encodeURIComponent(chunks[index])}`;
 
-  const playAudioStreamFallback = (msgId: string, chunks: string[], index: number) => {
-    const chunkText = chunks[index];
-    const audioUrl = `/api/tts?text=${encodeURIComponent(chunkText)}`;
-
-    if (currentAudioRef.current) {
-      currentAudioRef.current.pause();
-      currentAudioRef.current.src = "";
-    }
-
-    const audio = new Audio(audioUrl);
-    audio.playbackRate = voiceSpeed;
-    currentAudioRef.current = audio;
-
-    // Apply Male Voice Equalizer DSP (Deep Bass + Warmth)
-    try {
-      if (!audioCtxRef.current) {
-        const AudioCtxClass = window.AudioContext || (window as any).webkitAudioContext;
-        if (AudioCtxClass) {
-          audioCtxRef.current = new AudioCtxClass();
-        }
-      }
-      if (audioCtxRef.current && audioCtxRef.current.state === "suspended") {
-        audioCtxRef.current.resume();
-      }
-    } catch {
-      // AudioContext fallback
-    }
+    audio.onplaying = () => {
+      if (playTokenRef.current !== token) return;
+      setSpeechState({
+        msgId,
+        status: "playing",
+        chunkIndex: index,
+        totalChunks: chunks.length,
+      });
+      prefetchNextChunk(chunks, index + 1, token);
+    };
 
     audio.onended = () => {
-      playAudioChunk(msgId, chunks, index + 1);
+      if (playTokenRef.current !== token) return;
+      playAudioChunk(msgId, chunks, index + 1, token);
     };
 
     audio.onerror = () => {
-      playAudioChunk(msgId, chunks, index + 1);
+      if (playTokenRef.current !== token) return;
+      playBrowserSpeechFallback(msgId, chunks, index, token);
     };
 
-    audio.play().catch((err) => {
-      if (err?.name === "AbortError") return;
-      console.warn("Audio stream interrupted:", err);
-    });
+    audio.src = audioUrl;
+    audio.playbackRate = voiceSpeed;
+
+    const playPromise = audio.play();
+    if (playPromise !== undefined) {
+      playPromise.catch((err) => {
+        if (playTokenRef.current !== token) return;
+        if (err?.name === "AbortError") return;
+        playBrowserSpeechFallback(msgId, chunks, index, token);
+      });
+    }
   };
 
   const handleStartOrResumeSpeech = (
@@ -414,10 +475,15 @@ export function AiTutorPage() {
     const cleanFullText = cleanTextForBanglaTTS(rawText);
     if (!cleanFullText) return;
 
-    // 1. If currently playing THIS message and user clicked Pause
-    if (speechState.msgId === msgId && speechState.status === "playing" && !fromBeginning) {
-      if (currentAudioRef.current) {
-        currentAudioRef.current.pause();
+    // 1. If currently playing or loading THIS message and user clicked Pause
+    if (
+      speechState.msgId === msgId &&
+      (speechState.status === "playing" || speechState.status === "loading") &&
+      !fromBeginning
+    ) {
+      playTokenRef.current += 1;
+      if (persistentAudioRef.current) {
+        persistentAudioRef.current.pause();
       }
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
@@ -428,25 +494,34 @@ export function AiTutorPage() {
 
     // 2. If currently paused on THIS message and user clicked Resume
     if (speechState.msgId === msgId && speechState.status === "paused" && !fromBeginning) {
-      if (currentAudioRef.current && currentAudioRef.current.src) {
-        currentAudioRef.current
+      const token = ++playTokenRef.current;
+      const audio = persistentAudioRef.current;
+      if (audio && audio.src && audio.readyState >= 2) {
+        audio.playbackRate = voiceSpeed;
+        audio
           .play()
           .then(() => {
-            setSpeechState((prev) => ({ ...prev, status: "playing" }));
+            if (playTokenRef.current === token) {
+              setSpeechState((prev) => ({ ...prev, status: "playing" }));
+            }
           })
           .catch(() => {
-            playAudioChunk(msgId, speechChunksRef.current, speechState.chunkIndex);
+            playAudioChunk(msgId, speechChunksRef.current, speechState.chunkIndex, token);
           });
       } else {
-        playAudioChunk(msgId, speechChunksRef.current, speechState.chunkIndex);
+        playAudioChunk(msgId, speechChunksRef.current, speechState.chunkIndex, token);
       }
       return;
     }
 
-    // 3. New start or restart from beginning
-    if (currentAudioRef.current) {
-      currentAudioRef.current.pause();
-      currentAudioRef.current = null;
+    // 3. New start or restart from beginning (synchronously unlock persistent Audio on user tap)
+    const token = ++playTokenRef.current;
+    clearPrefetchedBlobs();
+
+    if (!persistentAudioRef.current) {
+      persistentAudioRef.current = new Audio();
+    } else {
+      persistentAudioRef.current.pause();
     }
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
@@ -456,14 +531,18 @@ export function AiTutorPage() {
     speechChunksRef.current = chunks;
 
     const startIdx = fromBeginning ? 0 : speechState.msgId === msgId ? speechState.chunkIndex : 0;
-    playAudioChunk(msgId, chunks, startIdx);
+    playAudioChunk(msgId, chunks, startIdx, token);
   };
 
   const handleStopSpeech = () => {
-    if (currentAudioRef.current) {
-      currentAudioRef.current.pause();
-      currentAudioRef.current.src = "";
-      currentAudioRef.current = null;
+    playTokenRef.current += 1;
+    clearPrefetchedBlobs();
+    if (persistentAudioRef.current) {
+      persistentAudioRef.current.onplaying = null;
+      persistentAudioRef.current.onended = null;
+      persistentAudioRef.current.onerror = null;
+      persistentAudioRef.current.pause();
+      persistentAudioRef.current.removeAttribute("src");
     }
     if (typeof window !== "undefined" && window.speechSynthesis) {
       window.speechSynthesis.cancel();
@@ -479,9 +558,14 @@ export function AiTutorPage() {
 
   useEffect(() => {
     return () => {
-      if (currentAudioRef.current) {
-        currentAudioRef.current.pause();
-        currentAudioRef.current = null;
+      playTokenRef.current += 1;
+      clearPrefetchedBlobs();
+      if (persistentAudioRef.current) {
+        persistentAudioRef.current.pause();
+        persistentAudioRef.current = null;
+      }
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -550,8 +634,7 @@ export function AiTutorPage() {
 
       addChatMessage(sessionId, {
         role: "assistant",
-        content:
-          "হ্যালো! আমি তোমার পার্সোনাল এআই টিউটর। ফ্রি এপিআই (Free API) লিমিট থাকায় আমার উত্তর দিতে মাঝে মাঝে একটু সময় লাগতে পারে, দয়া করে একটু অপেক্ষা করো। এসএসসি পরীক্ষার যেকোনো বিষয়ের কোনো টপিক বুঝতে অসুবিধা হলে আমাকে জিজ্ঞেস করতে পারো।",
+        content: INITIAL_GREETING,
       });
     }
 
@@ -699,7 +782,7 @@ export function AiTutorPage() {
 
   const currentSubjectLabel =
     currentSession?.subject || subjectParam ? (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-100 dark:bg-primary-900/50 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800 truncate max-w-[120px] xs:max-w-[160px] sm:max-w-xs shrink-0">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-100 dark:bg-primary-900/50 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800 truncate max-w-[130px] sm:max-w-xs shrink-0">
         <BookOpen className="h-3 w-3 shrink-0" />
         <span className="truncate">
           {currentSession?.subject || subjectParam}
@@ -873,15 +956,15 @@ export function AiTutorPage() {
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full relative overflow-hidden bg-slate-50 dark:bg-slate-900">
-        {/* Sleek Top Chat Header (Mobile & Desktop Unified) */}
-        <div className="shrink-0 flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-3 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-10">
+        {/* Sleek Top Chat Header (Slim on Mobile for Maximum Chat Space) */}
+        <div className="shrink-0 flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-10">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={() => setIsMobileSidebarOpen(true)}
               aria-label="Open sidebar"
-              className="lg:hidden flex items-center justify-center h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-sm"
+              className="lg:hidden flex items-center justify-center h-8 w-8 sm:h-9 sm:w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-xs"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4.5 w-4.5" />
             </button>
 
             <div className="flex items-center gap-2 min-w-0">
@@ -890,8 +973,8 @@ export function AiTutorPage() {
               </div>
               <div className="min-w-0 flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
-                    SSC AI Tutor
+                  <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate font-bn">
+                    এসএসসি টিউটর ভাইয়া
                   </span>
                   {currentSubjectLabel}
                 </div>
@@ -899,14 +982,14 @@ export function AiTutorPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={handleNewChat}
               className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
               title="Start New Chat"
             >
               <Plus className="h-3.5 w-3.5 text-primary-500" />
-              <span className="hidden sm:inline">New Chat</span>
+              <span className="text-xs sm:text-sm font-bn">নতুন</span>
             </button>
 
             <button
@@ -925,53 +1008,66 @@ export function AiTutorPage() {
           </div>
         </div>
 
-        {/* Messages Scroll Container */}
+        {/* Messages Scroll Container — Spacious on Mobile */}
         <div
           ref={chatContainerRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto overflow-x-hidden p-3.5 sm:p-6 lg:p-8 overscroll-contain relative custom-scrollbar"
+          className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:p-6 lg:p-8 overscroll-contain relative custom-scrollbar"
         >
-          <div ref={messagesContainerRef} className="mx-auto max-w-3xl space-y-6 pb-6">
+          <div ref={messagesContainerRef} className="mx-auto max-w-3xl space-y-5 sm:space-y-6 pb-4">
             {messages.map((msg, index) => {
               const isLastMessage = index === messages.length - 1;
               const isStreamingThis = isLastMessage && isLoading && msg.role === "assistant";
               const isWaitingInitialChunk = isStreamingThis && msg.content.trim() === "";
+              const msgKey = msg.id || `${index}`;
 
               return (
                 <div
-                  key={msg.id || index}
+                  key={msgKey}
                   className={cn(
-                    "flex items-start gap-3 sm:gap-4 group/msg",
+                    "flex items-start gap-2.5 sm:gap-4 group/msg",
                     msg.role === "user" ? "flex-row-reverse" : "flex-row"
                   )}
                 >
-                  {/* Avatar */}
+                  {/* Desktop Side Avatar (Hidden on Mobile so Chat Bubbles Expand Full Width!) */}
                   <div
                     className={cn(
-                      "flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm border",
+                      "hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl shadow-sm border",
                       msg.role === "user"
                         ? "bg-gradient-to-br from-slate-700 to-slate-900 dark:from-slate-600 dark:to-slate-800 text-white border-slate-600/30"
                         : "bg-gradient-to-br from-primary-600 to-primary-700 text-white border-primary-400/30 shadow-primary-500/20"
                     )}
                   >
                     {msg.role === "user" ? (
-                      <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <User className="h-5 w-5" />
                     ) : (
-                      <Bot className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <Bot className="h-5 w-5" />
                     )}
                   </div>
 
                   {/* Message Bubble */}
                   <div
                     className={cn(
-                      "rounded-2xl px-4 py-3 sm:px-6 sm:py-4 text-sm sm:text-base shadow-sm font-bn max-w-[88%] sm:max-w-[80%] relative",
+                      "rounded-2xl font-bn relative transition-all",
                       msg.role === "user"
-                        ? "bg-primary-600 text-white rounded-tr-sm font-medium tracking-wide shadow-primary-500/20"
+                        ? "px-4 py-3 sm:px-5 sm:py-3.5 text-[15px] sm:text-base bg-primary-600 text-white rounded-tr-sm font-medium tracking-wide shadow-sm shadow-primary-500/20 max-w-[90%] sm:max-w-[78%]"
                         : msg.redirect
-                        ? "bg-blue-50/80 dark:bg-slate-800 border border-blue-100 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-tl-sm"
-                        : "bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 rounded-tl-sm"
+                        ? "w-full sm:max-w-[85%] px-4 py-3.5 sm:px-6 sm:py-5 text-[15px] sm:text-base bg-blue-50/80 dark:bg-slate-800 border border-blue-100 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-tl-sm shadow-sm"
+                        : "w-full sm:max-w-[85%] px-4 py-3.5 sm:px-6 sm:py-5 text-[15px] sm:text-base bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 rounded-tl-sm shadow-sm"
                     )}
                   >
+                    {/* Compact Mobile Inline Teacher Header inside AI Bubble */}
+                    {msg.role === "assistant" && (
+                      <div className="flex sm:hidden items-center gap-2 mb-2.5 pb-2 border-b border-slate-100 dark:border-slate-700/60">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary-600 text-white shrink-0">
+                          <Bot className="h-3.5 w-3.5" />
+                        </div>
+                        <span className="text-xs font-bold text-primary-700 dark:text-primary-400">
+                          টিউটর ভাইয়া
+                        </span>
+                      </div>
+                    )}
+
                     {/* Subject Redirect Header */}
                     {msg.redirect && (
                       <div className="flex items-center space-x-2 text-primary-600 dark:text-primary-400 font-semibold mb-2.5 border-b border-blue-100 dark:border-slate-700 pb-2 text-xs sm:text-sm">
@@ -983,7 +1079,7 @@ export function AiTutorPage() {
                     {/* Waiting Indicator before first token */}
                     {isWaitingInitialChunk ? (
                       <div className="flex items-center space-x-2 py-1 text-slate-500 dark:text-slate-400">
-                        <span className="text-xs sm:text-sm font-bn">উত্তর প্রস্তুত হচ্ছে...</span>
+                        <span className="text-sm font-bn">ভাইয়া লিখছেন...</span>
                         <div className="flex space-x-1 items-center">
                           <div className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-bounce [animation-delay:-0.3s]"></div>
                           <div className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-bounce [animation-delay:-0.15s]"></div>
@@ -991,16 +1087,18 @@ export function AiTutorPage() {
                         </div>
                       </div>
                     ) : (
-                      /* Markdown Content */
+                      /* Markdown Content with Airy Human-Like Bengali Spacing */
                       <div
                         className={cn(
-                          "prose prose-slate dark:prose-invert max-w-none break-words overflow-x-auto text-sm sm:text-base",
-                          "prose-p:my-1.5 prose-p:leading-relaxed",
-                          "prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5",
-                          "prose-headings:my-2 prose-headings:font-bold prose-h1:text-lg prose-h2:text-base prose-h3:text-sm",
-                          "prose-pre:bg-slate-900 prose-pre:text-slate-100 prose-pre:p-3 prose-pre:rounded-xl",
+                          "prose prose-slate dark:prose-invert max-w-none break-words text-[15px] sm:text-base",
+                          "prose-p:my-3 sm:prose-p:my-3.5 prose-p:leading-[1.82] sm:prose-p:leading-[1.85]",
+                          "prose-ul:my-3 prose-ol:my-3 prose-li:my-1.5 prose-li:leading-[1.78]",
+                          "prose-headings:mt-4 prose-headings:mb-2 prose-headings:font-bold prose-headings:leading-[1.45] prose-h1:text-lg prose-h2:text-base prose-h3:text-sm",
+                          "prose-pre:bg-slate-900 prose-pre:text-slate-100 prose-pre:p-3 prose-pre:rounded-xl prose-pre:overflow-x-auto",
                           "prose-code:font-mono prose-code:text-xs prose-code:bg-slate-100 dark:prose-code:bg-slate-900 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:before:content-none prose-code:after:content-none",
-                          msg.role === "user" && "text-white prose-p:text-white prose-strong:text-white"
+                          "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+                          "[&_.katex-display]:overflow-x-auto [&_.katex-display]:py-2",
+                          msg.role === "user" && "text-white prose-p:my-1 prose-p:leading-relaxed prose-p:text-white prose-strong:text-white"
                         )}
                       >
                         <ReactMarkdown
@@ -1030,21 +1128,26 @@ export function AiTutorPage() {
                       </div>
                     )}
 
-                    {/* Message Actions Toolbar (Male Teacher Voice & Copy) */}
+                    {/* Message Actions Toolbar (Cross-Device Voice & Copy) */}
                     {msg.role === "assistant" && msg.content.trim() !== "" && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-slate-400">
+                      <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-slate-400">
                         {/* Audio Controller */}
-                        {speechState.msgId === (msg.id || `${index}`) && speechState.status !== "idle" ? (
+                        {speechState.msgId === msgKey && speechState.status !== "idle" ? (
                           <div className="flex flex-wrap items-center gap-1.5 bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 rounded-xl p-1 text-xs text-primary-700 dark:text-primary-300 shadow-sm">
-                            <span className="flex items-center gap-1 font-bn font-semibold px-2 py-0.5">
-                              {speechState.status === "playing" ? (
+                            <span className="flex items-center gap-1.5 font-bn font-semibold px-2 py-0.5">
+                              {speechState.status === "loading" ? (
                                 <>
-                                  <span className="flex space-x-0.5 items-end h-3 mr-1">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-600" />
+                                  <span>ভয়েস প্রস্তুত হচ্ছে...</span>
+                                </>
+                              ) : speechState.status === "playing" ? (
+                                <>
+                                  <span className="flex space-x-0.5 items-end h-3 mr-0.5">
                                     <span className="w-0.5 h-2 bg-primary-500 animate-pulse"></span>
                                     <span className="w-0.5 h-3.5 bg-primary-500 animate-pulse [animation-delay:0.15s]"></span>
                                     <span className="w-0.5 h-1.5 bg-primary-500 animate-pulse [animation-delay:0.3s]"></span>
                                   </span>
-                                  <span>👨‍🏫 ভাইয়া বলছেন...</span>
+                                  <span>ভাইয়া বলছেন...</span>
                                 </>
                               ) : (
                                 <span>পজ করা</span>
@@ -1053,11 +1156,12 @@ export function AiTutorPage() {
 
                             {/* Play / Pause toggle */}
                             <button
-                              onClick={() => handleStartOrResumeSpeech(msg.id || `${index}`, msg.content, false)}
-                              className="p-1 hover:bg-primary-100 dark:hover:bg-primary-900/80 rounded-lg transition-colors text-primary-700 dark:text-primary-300"
+                              type="button"
+                              onClick={() => handleStartOrResumeSpeech(msgKey, msg.content, false)}
+                              className="p-1.5 hover:bg-primary-100 dark:hover:bg-primary-900/80 rounded-lg transition-colors text-primary-700 dark:text-primary-300"
                               title={speechState.status === "playing" ? "পজ করুন (Pause)" : "চালিয়ে যান (Resume)"}
                             >
-                              {speechState.status === "playing" ? (
+                              {speechState.status === "playing" || speechState.status === "loading" ? (
                                 <Pause className="h-3.5 w-3.5" />
                               ) : (
                                 <Play className="h-3.5 w-3.5 fill-current" />
@@ -1066,8 +1170,9 @@ export function AiTutorPage() {
 
                             {/* Restart from start */}
                             <button
-                              onClick={() => handleStartOrResumeSpeech(msg.id || `${index}`, msg.content, true)}
-                              className="p-1 hover:bg-primary-100 dark:hover:bg-primary-900/80 rounded-lg transition-colors flex items-center gap-0.5 text-primary-700 dark:text-primary-300"
+                              type="button"
+                              onClick={() => handleStartOrResumeSpeech(msgKey, msg.content, true)}
+                              className="p-1.5 hover:bg-primary-100 dark:hover:bg-primary-900/80 rounded-lg transition-colors flex items-center gap-0.5 text-primary-700 dark:text-primary-300"
                               title="প্রথম থেকে শুনুন (Restart from start)"
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
@@ -1076,14 +1181,22 @@ export function AiTutorPage() {
 
                             {/* Speed toggle */}
                             <button
+                              type="button"
                               onClick={() => {
-                                const nextSpeed = voiceSpeed === 1.0 ? 1.15 : voiceSpeed === 1.15 ? 1.25 : 1.0;
+                                const nextSpeed =
+                                  voiceSpeed === 1.0
+                                    ? 1.15
+                                    : voiceSpeed === 1.15
+                                    ? 1.25
+                                    : voiceSpeed === 1.25
+                                    ? 0.9
+                                    : 1.0;
                                 setVoiceSpeed(nextSpeed);
-                                if (currentAudioRef.current) {
-                                  currentAudioRef.current.playbackRate = nextSpeed;
+                                if (persistentAudioRef.current) {
+                                  persistentAudioRef.current.playbackRate = nextSpeed;
                                 }
                               }}
-                              className="px-1.5 py-0.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-primary-200 dark:border-primary-800 rounded-md text-[10px] font-semibold text-primary-700 dark:text-primary-300 font-mono transition-colors"
+                              className="px-2 py-0.5 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-primary-200 dark:border-primary-800 rounded-md text-[11px] font-semibold text-primary-700 dark:text-primary-300 font-mono transition-colors"
                               title="কথা বলার গতি পরিবর্তন করুন"
                             >
                               {voiceSpeed}x
@@ -1091,8 +1204,9 @@ export function AiTutorPage() {
 
                             {/* Stop */}
                             <button
+                              type="button"
                               onClick={handleStopSpeech}
-                              className="p-1 hover:bg-red-100 dark:hover:bg-red-950/60 hover:text-red-600 rounded-lg transition-colors"
+                              className="p-1.5 hover:bg-red-100 dark:hover:bg-red-950/60 hover:text-red-600 rounded-lg transition-colors"
                               title="ভয়েস বন্ধ করুন (Stop)"
                             >
                               <VolumeX className="h-3.5 w-3.5" />
@@ -1102,37 +1216,28 @@ export function AiTutorPage() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             {/* Voice Play Button */}
                             <button
-                              onClick={() => handleStartOrResumeSpeech(msg.id || `${index}`, msg.content, false)}
-                              className="px-2.5 py-1 hover:text-primary-600 dark:hover:text-primary-400 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/60 rounded-xl transition-colors text-xs flex items-center gap-1.5 font-bn text-slate-700 dark:text-slate-300 font-semibold shadow-xs"
+                              type="button"
+                              onClick={() => handleStartOrResumeSpeech(msgKey, msg.content, false)}
+                              className="px-3 py-1.5 hover:text-primary-600 dark:hover:text-primary-400 bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/60 rounded-xl transition-colors text-xs flex items-center gap-1.5 font-bn text-slate-700 dark:text-slate-300 font-semibold shadow-xs active:scale-95"
                               title="খাঁটি বাংলায় ভাইয়ার কণ্ঠে শুনুন"
                             >
                               <Volume2 className="h-3.5 w-3.5 text-primary-500 shrink-0" />
-                              <span>👨‍🏫 ভাইয়ার কণ্ঠে শোনো</span>
+                              <span>ভয়েস শোনো</span>
                             </button>
-
-                            {/* Resume button if previously paused */}
-                            {speechState.msgId === (msg.id || `${index}`) && speechState.chunkIndex > 0 && (
-                              <button
-                                onClick={() => handleStartOrResumeSpeech(msg.id || `${index}`, msg.content, false)}
-                                className="px-2 py-0.5 bg-primary-100 dark:bg-primary-900/50 hover:bg-primary-200 text-primary-700 dark:text-primary-300 rounded-md text-[10px] font-bn font-semibold transition-colors"
-                                title="যেখান থেকে থেমেছিল সেখান থেকে শুনুন"
-                              >
-                                বাকি অংশ
-                              </button>
-                            )}
                           </div>
                         )}
 
                         {/* Copy text button */}
                         <button
-                          onClick={() => handleCopyText(msg.id || `${index}`, msg.content)}
+                          type="button"
+                          onClick={() => handleCopyText(msgKey, msg.content)}
                           className="p-1.5 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors text-xs flex items-center gap-1 text-slate-500 dark:text-slate-400"
                           title="কপি করুন"
                         >
-                          {copiedMsgId === (msg.id || `${index}`) ? (
+                          {copiedMsgId === msgKey ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-green-500" />
-                              <span className="text-[10px] text-green-600 dark:text-green-400 font-bn">কপি হয়েছে</span>
+                              <span className="text-[11px] text-green-600 dark:text-green-400 font-bn">কপি হয়েছে</span>
                             </>
                           ) : (
                             <Copy className="h-3.5 w-3.5" />
@@ -1147,22 +1252,22 @@ export function AiTutorPage() {
 
             {/* Quick Starters for New Chat */}
             {isOnlyInitialMessage && (
-              <div className="pt-4 sm:pt-6">
-                <div className="flex items-center gap-2 mb-3 px-1 text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">
+              <div className="pt-2 sm:pt-4">
+                <div className="flex items-center gap-2 mb-3 px-1 text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider font-bn">
                   <Sparkles className="h-3.5 w-3.5 text-primary-500" />
-                  <span>জনপ্রিয় কিছু প্রশ্ন (সরাসরি ক্লিক করে জেনে নাও)</span>
+                  <span>জনপ্রিয় প্রশ্ন (ক্লিক করে জেনে নাও)</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {QUICK_SUGGESTIONS.map((item, idx) => (
                     <button
                       key={idx}
                       onClick={() => handleSuggestionClick(item.text)}
-                      className="text-left p-3 sm:p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 hover:bg-primary-50 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-700/60 transition-all text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-bn shadow-sm group flex items-start gap-2.5 active:scale-[0.99]"
+                      className="text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/80 hover:bg-primary-50 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-700/60 transition-all text-sm text-slate-700 dark:text-slate-200 font-bn shadow-xs group flex items-start gap-2.5 active:scale-[0.99]"
                     >
                       <span className="text-base shrink-0 group-hover:scale-110 transition-transform">
                         {item.icon}
                       </span>
-                      <span className="leading-snug">{item.text}</span>
+                      <span className="leading-relaxed">{item.text}</span>
                     </button>
                   ))}
                 </div>
@@ -1181,7 +1286,7 @@ export function AiTutorPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 10 }}
               onClick={() => scrollToBottom(true)}
-              className="absolute bottom-24 right-4 sm:right-8 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-primary-600 text-white shadow-lg hover:bg-primary-700 transition-transform active:scale-95"
+              className="absolute bottom-28 right-4 sm:right-8 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-primary-600 text-white shadow-lg hover:bg-primary-700 transition-transform active:scale-95"
               aria-label="Scroll to bottom"
             >
               <ChevronDown className="h-5 w-5" />
@@ -1189,62 +1294,72 @@ export function AiTutorPage() {
           )}
         </AnimatePresence>
 
-        {/* Input Bar (Mobile & Tablet Optimized) */}
-        <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 sm:p-4 lg:p-5">
+        {/* Big Comfortable Auto-Expanding Input Bar (Mobile & Desktop Pro Feel) */}
+        <div className="shrink-0 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 sm:p-4 lg:p-5">
           <div className="mx-auto max-w-3xl">
-            <form onSubmit={handleSubmit} className="relative flex items-center">
-              <input
+            <form
+              onSubmit={handleSubmit}
+              className="relative flex items-end rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus-within:border-primary-500 focus-within:bg-white dark:focus-within:bg-slate-800/90 focus-within:ring-2 focus-within:ring-primary-500/20 shadow-inner transition-all"
+            >
+              <textarea
+                ref={textareaRef}
                 id="chat-input"
-                type="text"
+                rows={1}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    submitPrompt(input);
+                  }
+                }}
                 placeholder={
                   isCooldown
-                    ? "অনুগ্রহ করে একটু অপেক্ষা করুন..."
+                    ? "একটু অপেক্ষা করো..."
                     : subjectParam
-                    ? `${subjectParam.split(" (")[0]} সম্পর্কিত যেকোনো প্রশ্ন লিখো...`
-                    : "এসএসসি বিষয় সম্পর্কিত যেকোনো প্রশ্ন লিখো (যেমন: নিউটনের 3য় গতিসূত্র)..."
+                    ? `${subjectParam.split(" (")[0]} নিয়ে প্রশ্ন লিখো...`
+                    : "যেকোনো প্রশ্ন লিখো (যেমন: জড়তা কী?)..."
                 }
                 disabled={isLoading || isListening || isCooldown}
-                className="w-full rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white px-4 sm:px-5 py-3 sm:py-3.5 pr-20 sm:pr-24 text-sm sm:text-base outline-none transition-all focus:border-primary-500 focus:bg-white dark:focus:bg-slate-800/90 focus:ring-2 focus:ring-primary-500/20 disabled:opacity-60 font-bn shadow-inner"
+                className="w-full min-h-[52px] sm:min-h-[56px] max-h-36 resize-none bg-transparent text-slate-900 dark:text-white px-4 py-3.5 pr-24 text-[15px] sm:text-base leading-relaxed outline-none disabled:opacity-60 font-bn custom-scrollbar"
               />
 
-              <div className="absolute right-1.5 sm:right-2 flex items-center space-x-1">
+              <div className="absolute right-2 bottom-2 flex items-center space-x-1.5">
                 <button
                   type="button"
                   onClick={toggleListening}
                   disabled={isLoading || isCooldown}
                   className={cn(
-                    "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-all disabled:opacity-50",
+                    "flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl transition-all disabled:opacity-50",
                     isListening
                       ? "bg-red-100 dark:bg-red-950/60 text-red-600 animate-pulse ring-1 ring-red-400"
-                      : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                      : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800"
                   )}
                   title={isListening ? "Stop listening" : "Voice input"}
                 >
                   {isListening ? (
-                    <MicOff className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <MicOff className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                   ) : (
-                    <Mic className="h-4 w-4 sm:h-5 sm:w-5" />
+                    <Mic className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                   )}
                 </button>
 
                 <button
                   type="submit"
                   disabled={isLoading || isCooldown || (!input.trim() && !isListening)}
-                  className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-primary-600 text-white transition-all hover:scale-105 hover:bg-primary-700 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-primary-600 shadow-sm"
+                  className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary-600 text-white transition-all hover:scale-105 hover:bg-primary-700 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:hover:bg-primary-600 shadow-sm"
                   title="Send message"
                 >
                   {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4.5 w-4.5 animate-spin" />
                   ) : (
-                    <Send className="h-4 w-4 ml-0.5" />
+                    <Send className="h-4.5 w-4.5 ml-0.5" />
                   )}
                 </button>
               </div>
             </form>
 
-            <div className="mt-1.5 sm:mt-2 text-center text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 font-bn">
+            <div className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500 font-bn hidden sm:block">
               এআই ভুল করতে পারে। গুরুত্বপূর্ণ তথ্যের জন্য পাঠ্যবই অনুসরণ করো।
             </div>
           </div>
