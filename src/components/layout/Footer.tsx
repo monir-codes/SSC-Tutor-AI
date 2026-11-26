@@ -63,6 +63,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-xs sm:text-sm">
               {[
                 { name: "হোম পেজ (Home)", href: "/" },
+                { name: "মূল বোর্ড বই (NCTB 2026 PDF)", href: "/textbooks" },
                 { name: "টেস্ট পেপার ভল্ট (PDF Download)", href: "/model-tests?mode=test_paper" },
                 { name: "অনলাইন বোর্ড পরীক্ষা (Exam)", href: "/model-tests?mode=board_exam" },
                 { name: "এআই শিক্ষক ভাইয়া (AI Tutor)", href: "/tutor" },

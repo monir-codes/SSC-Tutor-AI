@@ -41,7 +41,7 @@ import { toast } from "sonner";
 import { useUserStore } from "@/store/userStore";
 import { SEO } from "@/components/SEO";
 import { cn } from "@/lib/utils";
-import { isOptionMatch } from "@/lib/sscBoardData";
+import { isOptionMatch, CURATED_BOARD_PAPERS } from "@/lib/sscBoardData";
 import { MathText } from "@/components/ui/MathText";
 
 const EXAM_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes cooldown after taking chapter exam
@@ -392,7 +392,8 @@ export function SubjectPage() {
   const [chapterSearch, setChapterSearch] = useState("");
   const [guideData, setGuideData] = useState<ChapterGuideData | null>(null);
   const [isLoadingGuide, setIsLoadingGuide] = useState(false);
-  const [guideError, setGuideError] = useState<string | null>(null);
+  const [guideLoadAttempt, setGuideLoadAttempt] = useState(1);
+  const [isFallbackGuide, setIsFallbackGuide] = useState(false);
   const [activeTab, setActiveTab] = useState<"all" | "notes" | "qa" | "tips">("all");
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -406,6 +407,9 @@ export function SubjectPage() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const guidePrintRef = useRef<HTMLDivElement>(null);
+  const guidePdfSheetRef = useRef<HTMLDivElement>(null);
+  const guideAbortRef = useRef<AbortController | null>(null);
+  const guideReqTokenRef = useRef<number>(0);
 
   useEffect(() => {
     if (subject) {
@@ -461,12 +465,155 @@ export function SubjectPage() {
 
   const getCacheKey = (subId: string, chap: string) => `ssc_guide_v2_${subId}_${chap}`;
 
+  const buildResilientFallbackGuide = (
+    subId: string,
+    subObj: SubjectEntry,
+    chapterName: string
+  ): ChapterGuideData => {
+    const curated = CURATED_BOARD_PAPERS[subId];
+    const sampleMcqs: ChapterMCQ[] = (curated?.questions || []).slice(0, 6).map((q, idx) => ({
+      id: q.id || `fb-mcq-${idx + 1}`,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+    }));
+
+    if (sampleMcqs.length === 0) {
+      sampleMcqs.push(
+        {
+          id: "fb-gen-1",
+          question: `${chapterName} অধ্যায়ে সৃজনশীল (ক) ও (খ) অংশের মোট নম্বর কত?`,
+          options: ["ক. 3 নম্বর", "খ. 4 নম্বর", "গ. 5 নম্বর", "ঘ. 7 নম্বর"],
+          correctAnswer: "ক. 3 নম্বর",
+          explanation: "প্রতিটি সৃজনশীল প্রশ্নে ক (জ্ঞানমূলক) = 1 নম্বর এবং খ (অনুধাবনমূলক) = 2 নম্বর; মোট 3 নম্বর।",
+        },
+        {
+          id: "fb-gen-2",
+          question: `NCTB বোর্ড নিয়ম অনুযায়ী সৃজনশীল (খ) অনুধাবনমূলক প্রশ্ন কয়টি প্যারায় লেখা উত্তম?`,
+          options: ["ক. 1 প্যারায়", "খ. 2 প্যারায়", "গ. 4 প্যারায়", "ঘ. প্যারা ছাড়া"],
+          correctAnswer: "খ. 2 প্যারায়",
+          explanation: "প্রথম প্যারায় মূল উত্তর (1 নম্বর) ও দ্বিতীয় প্যারায় প্রাসঙ্গিক ব্যাখ্যা (1 নম্বর) দিলে পূর্ণ 2 নম্বর নিশ্চিত হয়।",
+        },
+        {
+          id: "fb-gen-3",
+          question: `${subObj.name}-এর "${chapterName}" অধ্যায় থেকে সৃজনশীল (গ) প্রয়োগমূলক প্রশ্নে কত নম্বর থাকে?`,
+          options: ["ক. 1 নম্বর", "খ. 2 নম্বর", "গ. 3 নম্বর", "ঘ. 4 নম্বর"],
+          correctAnswer: "গ. 3 নম্বর",
+          explanation: "বোর্ড মানবণ্টন অনুযায়ী প্রতিটি সৃজনশীলের গ অংশে 3 নম্বর এবং ঘ অংশে 4 নম্বর বরাদ্দ থাকে।",
+        },
+        {
+          id: "fb-gen-4",
+          question: `পরীক্ষায় A+ নিশ্চিত করতে প্রতিটি অধ্যায়ের কোন অংশে সবচেয়ে বেশি গুরুত্ব দেওয়া উচিত?`,
+          options: [
+            "ক. শুধু মুখস্থ রচনা পড়া",
+            "খ. মূল বইয়ের সংজ্ঞা, সূত্র ও বিগত বোর্ড প্রশ্ন অনুশীলন",
+            "গ. শুধু MCQ পড়া",
+            "ঘ. অনুশীলনী বাদ দেওয়া",
+          ],
+          correctAnswer: "খ. মূল বইয়ের সংজ্ঞা, সূত্র ও বিগত বোর্ড প্রশ্ন অনুশীলন",
+          explanation: "মূল পাঠ্যবইয়ের সংজ্ঞা, সূত্র ও বিগত বোর্ডের কমন প্রশ্ন আয়ত্ত করলে 90%+ নম্বর নিশ্চিত হয়।",
+        }
+      );
+    }
+
+    const knowledgeFromCurated = (curated?.creativeQuestions || [])
+      .slice(0, 3)
+      .map((cq) => {
+        const ka = cq.subQuestions.find((sq) => sq.part === "ক");
+        return ka
+          ? { q: ka.question, a: ka.answer, boardHint: cq.boardInfo || "SSC Board" }
+          : null;
+      })
+      .filter(Boolean) as { q: string; a: string; boardHint?: string }[];
+
+    const compFromCurated = (curated?.creativeQuestions || [])
+      .slice(0, 2)
+      .map((cq) => {
+        const kha = cq.subQuestions.find((sq) => sq.part === "খ");
+        return kha
+          ? { q: kha.question, a: kha.answer, boardHint: cq.boardInfo || "SSC Board" }
+          : null;
+      })
+      .filter(Boolean) as { q: string; a: string; boardHint?: string }[];
+
+    return {
+      chapterTitle: chapterName,
+      subjectName: subObj.name,
+      vviTopics: [
+        {
+          topic: `${chapterName} — মূল সংজ্ঞা ও জ্ঞানমূলক অংশ`,
+          priority: "★★★ 100% V.V.I",
+          mustKnow: "পাঠ্যবইয়ের প্রতিটি বোল্ড করা সংজ্ঞা, একক ও মূল ধারণা হুবহু মুখস্থ রাখো (ক-নম্বরের 1 মার্ক নিশ্চিত করতে)।",
+        },
+        {
+          topic: "বোর্ড পরীক্ষা-নির্ভর প্রয়োগ ও বিশ্লেষণমূলক কাঠামো",
+          priority: "★★★ 99% কমন",
+          mustKnow: "বিগত 2018–2024 বোর্ড প্রশ্নে এই অধ্যায় থেকে বারবার আসা সূত্র ও উদ্দীপকের ধরন অনুশীলন করো।",
+        },
+      ],
+      overview: `"${chapterName}" অধ্যায়টি ${subObj.name} (Code ${subObj.code})-এর বোর্ড পরীক্ষার জন্য অত্যন্ত গুরুত্বপূর্ণ। মূল NCTB পাঠ্যবইয়ের মৌলিক ধারণা, সূত্র/নিয়মাবলি ও বোর্ডের বিগত প্রশ্নাবলি ধাপে ধাপে অনুশীলন করলে পূর্ণ নম্বর তোলা খুবই সহজ।\n\nএখনই অধ্যায়ের মূল বই ও টেস্ট পেপারের সাথে মিলিয়ে পড়ো এবং উন্নত AI নোট আনতে উপরের রিফ্রেশ বাটনে ক্লিক করতে পারো।`,
+      keyPoints: [
+        {
+          title: "1. মূল পাঠ্যবইয়ের সংজ্ঞা ও পরিভাষা",
+          explanation: `"${chapterName}" অধ্যায়ের শুরুতে দেওয়া প্রতিটি মূল সংজ্ঞা ও বৈশিষ্ট্য স্পষ্টভাবে বুঝে পড়ো, কারণ বহুনির্বাচনি ও ক-অংশে এগুলো সরাসরি আসে।`,
+        },
+        {
+          title: "2. ধাপে ধাপে সমাধান কৌশল",
+          explanation: "প্রয়োগমূলক (গ) ও উচ্চতর দক্ষতামূলক (ঘ) প্রশ্নে প্রদত্ত তথ্য (Given Data), প্রাসঙ্গিক সূত্র/যুক্তি এবং একক উল্লেখ করে গুছিয়ে লিখবে।",
+        },
+      ],
+      formulasOrRules: [
+        "সৃজনশীল প্রশ্নের ক-অংশ: 1-2 বাক্যে সরাসরি নিখুঁত উত্তর (1 নম্বর)।",
+        "সৃজনশীল প্রশ্নের খ-অংশ: 2 প্যারায় মূল বক্তব্য + কারণ ব্যাখ্যা (2 নম্বর)।",
+        "সৃজনশীল প্রশ্নের গ ও ঘ-অংশ: প্রদত্ত মান ও মূল নিয়ম প্রয়োগ করে ধাপে ধাপে সিদ্ধান্ত (3+4 = 7 নম্বর)।",
+      ],
+      commonMistakes: [
+        "সূত্র লেখার পর প্রদত্ত রাশির সঠিক একক (Unit) বা চলকের মান উল্লেখ না করা।",
+        "ক ও খ-অংশে অপ্রয়োজনীয় বড় প্যারা লিখে সময় নষ্ট করা।",
+      ],
+      knowledgeQuestions:
+        knowledgeFromCurated.length > 0
+          ? knowledgeFromCurated
+          : [
+              {
+                q: `${chapterName} অধ্যায়ের মূল পাঠ্যবিষয় পরীক্ষার খাতায় কীভাবে উপস্থাপন করা উচিত?`,
+                a: "পাঠ্যবইয়ের সংজ্ঞা ও মূল শব্দ ব্যবহার করে 1-2 স্পষ্ট বাক্যে সরাসরি উত্তর লেখা উচিত।",
+                boardHint: "NCTB Standard",
+              },
+            ],
+      comprehensionQuestions:
+        compFromCurated.length > 0
+          ? compFromCurated
+          : [
+              {
+                q: `সৃজনশীল (খ) অংশে পূর্ণ 2 নম্বর পাওয়ার সঠিক নিয়ম ব্যাখ্যা করো।`,
+                a: "প্রথম প্যারায় সরাসরি 1 বাক্যে জ্ঞানমূলক মূল উত্তর লিখতে হবে।\n\nদ্বিতীয় প্যারায় কারণ, উদাহরণ বা যুক্তিসহ সংক্ষেপে 3-4 লাইনে বিষয়টি ব্যাখ্যা করতে হবে।",
+                boardHint: "SSC Board Standard",
+              },
+            ],
+      cqStrategy:
+        "উদ্দীপকটি মনোযোগ দিয়ে পড়ে প্রদত্ত তথ্য আলাদা করো। গ-অংশে সরাসরি সূত্র/তত্ত্ব প্রয়োগ করো এবং ঘ-অংশে তুলনামূলক বিশ্লেষণ ও সুস্পষ্ট চূড়ান্ত সিদ্ধান্ত দাও।",
+      mcqTricks: [
+        "বহুপদী (i, ii, iii) MCQ প্রশ্নে আগে নিশ্চিত ভুল বিবৃতিটি বাদ দিলে সঠিক উত্তর দ্রুত মিলে যায়।",
+        "বোর্ড পরীক্ষায় একক ও শর্তের ছোট পরিবর্তন খুব খেয়াল রাখো।",
+      ],
+      practiceMcqs: sampleMcqs,
+    };
+  };
+
   const loadChapterGuide = async (chapterName: string, forceRefresh = false) => {
     if (!subject || !subjectId) return;
 
+    // Cancel any previous in-flight retry loop cleanly
+    if (guideAbortRef.current) {
+      guideAbortRef.current.abort();
+    }
+    const reqToken = ++guideReqTokenRef.current;
+
     setSelectedChapter(chapterName);
     setSearchParams({ chapter: chapterName }, { replace: true });
-    setGuideError(null);
+    setIsFallbackGuide(false);
 
     const cacheKey = getCacheKey(subjectId, chapterName);
     if (!forceRefresh) {
@@ -474,38 +621,75 @@ export function SubjectPage() {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
           setGuideData(JSON.parse(cached));
+          setIsLoadingGuide(false);
           return;
         }
       } catch {}
     }
 
     setIsLoadingGuide(true);
+    setGuideLoadAttempt(1);
     setGuideData(null);
 
-    try {
-      const response = await fetch("/api/guide", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject: subject.name,
-          subjectCode: subject.code,
-          chapter: chapterName,
-        }),
-      });
+    const MAX_ATTEMPTS = 6;
+    const retryDelays = [1200, 2000, 3000, 4000, 5000];
 
-      if (!response.ok) {
-        const err = await response.json().catch(() => ({}));
-        throw new Error(err.error || "গাইড লোড করতে সমস্যা হচ্ছে।");
-      }
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      if (guideReqTokenRef.current !== reqToken) return;
+      setGuideLoadAttempt(attempt);
 
-      const data: ChapterGuideData = await response.json();
-      setGuideData(data);
+      const controller = new AbortController();
+      guideAbortRef.current = controller;
+      const timeoutId = setTimeout(() => controller.abort(), 24000);
+
       try {
-        localStorage.setItem(cacheKey, JSON.stringify(data));
-      } catch {}
-    } catch (error: any) {
-      setGuideError(error.message || "এই মুহূর্তে সার্ভার ব্যস্ত। অনুগ্রহ করে একটু পর আবার চেষ্টা করুন।");
-    } finally {
+        const response = await fetch("/api/guide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            subject: subject.name,
+            subjectCode: subject.code,
+            chapter: chapterName,
+          }),
+        });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data: ChapterGuideData = await response.json();
+        if (guideReqTokenRef.current !== reqToken) return;
+
+        if (!data || (!data.overview && (!data.keyPoints || data.keyPoints.length === 0))) {
+          throw new Error("Incomplete response");
+        }
+
+        setGuideData(data);
+        setIsFallbackGuide(false);
+        setIsLoadingGuide(false);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(data));
+        } catch {}
+        return;
+      } catch (err: any) {
+        clearTimeout(timeoutId);
+        // Stop quietly if user switched to another chapter or component unmounted
+        if (guideReqTokenRef.current !== reqToken) return;
+
+        if (attempt < MAX_ATTEMPTS) {
+          const waitMs = retryDelays[attempt - 1] || 3000;
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+        }
+      }
+    }
+
+    // Never fail with a dead error screen: always provide a structured offline/resilient study guide
+    if (guideReqTokenRef.current === reqToken) {
+      const fallback = buildResilientFallbackGuide(subjectId, subject, chapterName);
+      setGuideData(fallback);
+      setIsFallbackGuide(true);
       setIsLoadingGuide(false);
     }
   };
@@ -627,47 +811,116 @@ export function SubjectPage() {
   };
 
   const handleDownloadPDF = async () => {
-    if (!guidePrintRef.current || !selectedChapter) return;
+    if (!guideData || !selectedChapter || !subject) return;
     setIsDownloadingPdf(true);
-    const toastId = toast.loading("প্রিন্টযোগ্য A4 ডিজিটাল গাইড PDF তৈরি হচ্ছে...");
+    const toastId = toast.loading("মার্জিত ও সুন্দর A4 ডিজিটাল গাইড PDF তৈরি হচ্ছে...");
 
     try {
-      const canvas = await toCanvas(guidePrintRef.current, {
-        pixelRatio: 2,
-        backgroundColor: "#ffffff",
-      });
+      // Allow React to mount & layout the dedicated off-screen light-mode A4 sheet
+      await new Promise((r) => setTimeout(r, 180));
+      const sheet = guidePdfSheetRef.current;
+      if (!sheet) {
+        throw new Error("Print sheet unavailable");
+      }
 
-      const imgData = canvas.toDataURL("image/png");
+      const blocks = Array.from(sheet.querySelectorAll<HTMLElement>("[data-pdf-block]"));
+      if (blocks.length === 0) {
+        throw new Error("No blocks to export");
+      }
+
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "a4",
       });
 
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pageWidth - 16;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const pageWidth = pdf.internal.pageSize.getWidth(); // 210mm
+      const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
+      const marginX = 12;
+      const topMargin = 16;
+      const bottomMargin = 15;
+      const contentWidth = pageWidth - marginX * 2; // 186mm
+      const maxContentY = pageHeight - bottomMargin; // 282mm
 
-      let heightLeft = imgHeight;
-      let position = 8;
+      let cursorY = topMargin;
 
-      pdf.addImage(imgData, "PNG", 8, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight - 16;
+      for (const block of blocks) {
+        const canvas = await toCanvas(block, {
+          pixelRatio: 2,
+          backgroundColor: "#ffffff",
+        });
 
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight + 8;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 8, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight - 16;
+        const imgWidth = contentWidth;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        // If block won't fit on current page and page isn't empty, cleanly start next page (never split mid-card!)
+        if (cursorY > topMargin + 1 && cursorY + imgHeight > maxContentY) {
+          pdf.addPage();
+          cursorY = topMargin;
+        }
+
+        const imgData = canvas.toDataURL("image/png");
+
+        // Rare safeguard if a single oversized block exceeds 1 full page
+        if (imgHeight > maxContentY - topMargin) {
+          let remaining = imgHeight;
+          let drawY = cursorY;
+          pdf.addImage(imgData, "PNG", marginX, drawY, imgWidth, imgHeight, undefined, "FAST");
+          remaining -= maxContentY - drawY;
+          while (remaining > 2) {
+            pdf.addPage();
+            drawY = topMargin - (imgHeight - remaining);
+            pdf.addImage(imgData, "PNG", marginX, drawY, imgWidth, imgHeight, undefined, "FAST");
+            remaining -= maxContentY - topMargin;
+          }
+          cursorY = maxContentY;
+        } else {
+          pdf.addImage(imgData, "PNG", marginX, cursorY, imgWidth, imgHeight, undefined, "FAST");
+          cursorY += imgHeight + 3.2; // crisp clean gap between sections/cards
+        }
+      }
+
+      // Decorate EVERY A4 page with running header, white mask margins, watermark, and page numbers
+      const totalPages = pdf.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        pdf.setPage(p);
+
+        // Clean white top & bottom margin masks (in case oversized slice bled slightly)
+        pdf.setFillColor(255, 255, 255);
+        pdf.rect(0, 0, pageWidth, topMargin - 2, "F");
+        pdf.rect(0, maxContentY + 1, pageWidth, bottomMargin - 1, "F");
+
+        // Running Header Bar
+        pdf.setDrawColor(226, 232, 240);
+        pdf.setLineWidth(0.3);
+        pdf.line(marginX, 11.5, pageWidth - marginX, 11.5);
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(8);
+        pdf.setTextColor(4, 120, 87);
+        pdf.text(`SSC TUTOR AI  •  DIGITAL STUDY GUIDE (CODE ${subject.code})`, marginX, 9.2);
+
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(100, 116, 139);
+        pdf.text("ssc-tutor-ai.vercel.app", pageWidth - marginX, 9.2, { align: "right" });
+
+        // Running Footer Bar + Website Watermark
+        pdf.setDrawColor(226, 232, 240);
+        pdf.line(marginX, pageHeight - 11.5, pageWidth - marginX, pageHeight - 11.5);
+
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(8);
+        pdf.setTextColor(100, 116, 139);
+        pdf.text("SSC TUTOR AI  •  https://ssc-tutor-ai.vercel.app", marginX, pageHeight - 7);
+        pdf.text(`Page ${p} of ${totalPages}`, pageWidth - marginX, pageHeight - 7, { align: "right" });
       }
 
       const safeFile = `${subjectId}_${selectedChapter}`.replace(/[^\w\u0980-\u09FF]+/g, "_");
       pdf.save(`SSC_Guide_${safeFile}.pdf`);
-      toast.success("গাইড PDF সফলভাবে ডাউনলোড হয়েছে!", { id: toastId });
+      toast.success("সুন্দর ও মার্জিত A4 গাইড PDF ডাউনলোড হয়েছে!", { id: toastId });
     } catch (error) {
       console.error("Guide PDF export error:", error);
-      toast.error("PDF তৈরি করতে সমস্যা হয়েছে। প্রিন্ট বাটন ব্যবহার করে Save as PDF করতে পারেন।", {
+      toast.error("PDF তৈরি করতে সমস্যা হয়েছে। প্রিন্ট বাটন দিয়ে Save as PDF করতে পারো।", {
         id: toastId,
       });
     } finally {
@@ -1014,15 +1267,13 @@ export function SubjectPage() {
               <span>আমার অগ্রগতি</span>
             </Link>
 
-            <a
-              href="https://nctb.gov.bd"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary-600 transition-colors"
+            <Link
+              to={`/textbooks?book=${encodeURIComponent(subjectId || "")}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 hover:bg-amber-100 transition-colors"
             >
-              <span>NCTB মূল বই</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>NCTB মূল বই (2026 PDF)</span>
+            </Link>
 
             <button
               onClick={handleBookmark}
@@ -1323,30 +1574,34 @@ export function SubjectPage() {
                   </div>
                 </div>
 
-                {/* Loading State */}
+                {/* Loading State (Zero-Error Persistent Retry) */}
                 {isLoadingGuide && (
                   <div className="rounded-2xl bg-white dark:bg-slate-950 p-10 sm:p-14 text-center border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col items-center justify-center min-h-[360px]">
                     <Loader2 className="h-10 w-10 text-primary-600 animate-spin mb-4" />
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                       &ldquo;{selectedChapter}&rdquo; অধ্যায়ের পূর্ণাঙ্গ গাইড ও পরীক্ষা প্রস্তুত হচ্ছে...
                     </h3>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
-                      সবচেয়ে গুরুত্বপূর্ণ V.V.I টপিক, সূত্র, বোর্ড ক ও খ প্রশ্নোত্তর এবং মুখস্থ যাচাই পরীক্ষা লোড হচ্ছে।
+                    <p className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
+                      {guideLoadAttempt === 1
+                        ? "সবচেয়ে গুরুত্বপূর্ণ V.V.I টপিক, সূত্র, বোর্ড ক ও খ প্রশ্নোত্তর এবং মুখস্থ যাচাই পরীক্ষা লোড হচ্ছে।"
+                        : `সার্ভার রিকোয়েস্ট প্রক্রিয়াধীন রয়েছে (স্বয়ংক্রিয় ধাপ ${guideLoadAttempt}/6) — অনুগ্রহ করে অপেক্ষা করো, গাইড অবশ্যই আসবে...`}
                     </p>
                   </div>
                 )}
 
-                {/* Error State */}
-                {!isLoadingGuide && guideError && (
-                  <div className="rounded-2xl bg-red-50 dark:bg-red-950/30 p-6 sm:p-8 text-center border border-red-200 dark:border-red-900">
-                    <p className="text-sm font-semibold text-red-700 dark:text-red-300 mb-3">
-                      {guideError}
-                    </p>
+                {/* Gentle Non-Blocking Notice when Offline/Resilient Edition is Displayed */}
+                {!isLoadingGuide && isFallbackGuide && guideData && (
+                  <div className="no-print rounded-xl bg-amber-50 dark:bg-amber-950/40 px-4 py-3 border border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-amber-900 dark:text-amber-200 font-semibold">
+                      সার্ভার ব্যস্ত থাকায় এই অধ্যায়ের দ্রুত অফলাইন স্টাডি গাইড দেখানো হচ্ছে।
+                    </span>
                     <button
+                      type="button"
                       onClick={() => loadChapterGuide(selectedChapter, true)}
-                      className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition-colors"
                     >
-                      আবার চেষ্টা করো
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>বিস্তারিত AI গাইড আনো</span>
                     </button>
                   </div>
                 )}
@@ -1738,6 +1993,320 @@ export function SubjectPage() {
           </div>
         </div>
       </div>
+
+      {/* DEDICATED OFF-SCREEN PUBLICATION-GRADE LIGHT-MODE A4 PDF SHEET (Zero Dark Mode Bleed, Uncut Block Pagination) */}
+      {isDownloadingPdf && guideData && selectedChapter && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            left: "-12000px",
+            top: 0,
+            width: "760px",
+            backgroundColor: "#ffffff",
+            color: "#0f172a",
+            padding: "8px 10px",
+            zIndex: -1,
+          }}
+        >
+          <div ref={guidePdfSheetRef} className="space-y-4 bg-white text-slate-900 font-bn">
+            {/* Block 1: Academic Cover Header */}
+            <div
+              data-pdf-block="true"
+              className="rounded-xl border-2 border-emerald-700 bg-emerald-50/40 p-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <div className="text-[11px] font-sans font-extrabold uppercase tracking-wider text-emerald-700">
+                  SSC TUTOR AI • NATIONAL DIGITAL STUDY GUIDE • CODE {subject.code}
+                </div>
+                <h1 className="text-2xl font-black text-slate-950 mt-1 leading-snug">
+                  {selectedChapter}
+                </h1>
+                <p className="text-xs font-semibold text-slate-600 mt-1">
+                  বিষয়: {subject.name} • এনসিটিবি কারিকুলাম ও বোর্ড পরীক্ষা নির্দেশিকা
+                </p>
+              </div>
+              <div className="text-right shrink-0 border-l border-emerald-200 pl-4">
+                <div className="text-xs font-black text-emerald-800">SSC 2026–2027</div>
+                <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                  ssc-tutor-ai.vercel.app
+                </div>
+              </div>
+            </div>
+
+            {/* Block 2: V.V.I Topics Grid */}
+            {guideData.vviTopics && guideData.vviTopics.length > 0 && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-amber-300 bg-amber-50/40 p-4"
+              >
+                <h2 className="text-base font-black text-rose-800 mb-3 pb-2 border-b border-amber-200">
+                  ★ পরীক্ষায় নিশ্চিত আসার মতো গুরুত্বপূর্ণ বিষয়বস্তু (Must-Know V.V.I)
+                </h2>
+                <div className="grid grid-cols-2 gap-3">
+                  {guideData.vviTopics.map((vvi, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-lg bg-white border border-amber-200 p-3 text-slate-900"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="font-extrabold text-xs text-slate-950">
+                          {idx + 1}. {vvi.topic}
+                        </span>
+                        <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0">
+                          {vvi.priority || "100% V.V.I"}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-700 leading-relaxed">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm, remarkMath]}
+                          rehypePlugins={[rehypeKatex]}
+                        >
+                          {vvi.mustKnow}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Block 3: Chapter Overview */}
+            {guideData.overview && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+              >
+                <h2 className="text-base font-black text-slate-900 mb-2 pb-1.5 border-b border-slate-200">
+                  1. অধ্যায়ের মূল কথা ও সহজ সারাংশ
+                </h2>
+                <div className="text-sm text-slate-800 leading-relaxed space-y-2 [&>p]:m-0">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                  >
+                    {guideData.overview}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+
+            {/* Block 4: Formulas or Rules (Grouped compactly or split cleanly) */}
+            {guideData.formulasOrRules?.length > 0 && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-4"
+              >
+                <h2 className="text-base font-black text-emerald-900 mb-2.5 pb-1.5 border-b border-emerald-200">
+                  2. এক নজরে গুরুত্বপূর্ণ সূত্র ও মূল নিয়মাবলি
+                </h2>
+                <div className="space-y-2">
+                  {guideData.formulasOrRules.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex items-start gap-2.5 rounded-lg bg-white p-2.5 border border-emerald-100 text-xs text-slate-900"
+                    >
+                      <span className="font-mono text-[10px] font-black bg-emerald-700 text-white h-4.5 w-4.5 rounded flex items-center justify-center shrink-0 mt-0.5">
+                        {idx + 1}
+                      </span>
+                      <div className="leading-relaxed [&>p]:m-0">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm, remarkMath]}
+                          rehypePlugins={[rehypeKatex]}
+                        >
+                          {item}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Block 5+: Key Points (Individual atomic blocks so nothing splits across pages!) */}
+            {guideData.keyPoints?.length > 0 && (
+              <>
+                <div data-pdf-block="true" className="pt-2">
+                  <h2 className="text-base font-black text-slate-900 pb-1.5 border-b-2 border-emerald-600">
+                    3. টপিকভিত্তিক সহজ ব্যাখ্যা ও সংজ্ঞা
+                  </h2>
+                </div>
+                {guideData.keyPoints.map((kp, idx) => (
+                  <div
+                    key={idx}
+                    data-pdf-block="true"
+                    className="rounded-xl border border-slate-200 bg-white p-3.5"
+                  >
+                    <h3 className="font-bold text-sm text-emerald-800 mb-1">
+                      {idx + 1}. {kp.title}
+                    </h3>
+                    <div className="text-xs text-slate-800 leading-relaxed [&>p]:m-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm, remarkMath]}
+                        rehypePlugins={[rehypeKatex]}
+                      >
+                        {kp.explanation}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {/* Knowledge Questions (ক - 1 Mark) — each question card is its own atomic PDF block */}
+            {guideData.knowledgeQuestions?.length > 0 && (
+              <>
+                <div data-pdf-block="true" className="pt-2">
+                  <h2 className="text-base font-black text-slate-900 pb-1.5 border-b-2 border-amber-500">
+                    4. বোর্ড পরীক্ষার গুরুত্বপূর্ণ জ্ঞানমূলক প্রশ্নোত্তর (ক - 1 নম্বর)
+                  </h2>
+                </div>
+                {guideData.knowledgeQuestions.map((item, idx) => (
+                  <div
+                    key={idx}
+                    data-pdf-block="true"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <p className="font-bold text-xs text-slate-950 leading-snug">
+                        প্রশ্ন {idx + 1}: {item.q}
+                      </p>
+                      {item.boardHint && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 shrink-0">
+                          {item.boardHint}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-800 leading-relaxed pl-2.5 border-l-2 border-emerald-600 [&>p]:m-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm, remarkMath]}
+                        rehypePlugins={[rehypeKatex]}
+                      >
+                        {`**উত্তর:** ${item.a}`}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {/* Comprehension Questions (খ - 2 Marks) — each Q&A card is its own atomic PDF block */}
+            {guideData.comprehensionQuestions?.length > 0 && (
+              <>
+                <div data-pdf-block="true" className="pt-2">
+                  <h2 className="text-base font-black text-slate-900 pb-1.5 border-b-2 border-indigo-600">
+                    5. গুরুত্বপূর্ণ অনুধাবনমূলক প্রশ্নোত্তর (খ - 2 নম্বর)
+                  </h2>
+                </div>
+                {guideData.comprehensionQuestions.map((item, idx) => (
+                  <div
+                    key={idx}
+                    data-pdf-block="true"
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5"
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <p className="font-bold text-xs text-slate-950 leading-snug">
+                        প্রশ্ন {idx + 1}: {item.q}
+                      </p>
+                      {item.boardHint && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 shrink-0">
+                          {item.boardHint}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-800 leading-relaxed pl-2.5 border-l-2 border-indigo-600 space-y-1.5 [&>p]:m-0">
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm, remarkMath]}
+                        rehypePlugins={[rehypeKatex]}
+                      >
+                        {item.a}
+                      </ReactMarkdown>
+                    </div>
+                  </div>
+                ))}
+              </>
+            )}
+
+            {/* Exam Strategy & Common Mistakes Blocks */}
+            {guideData.commonMistakes && guideData.commonMistakes.length > 0 && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-red-200 bg-red-50/40 p-4"
+              >
+                <h2 className="text-base font-black text-red-800 mb-2">
+                  6. পরীক্ষার হলে যে ভুলগুলো একদমই করবে না
+                </h2>
+                <ul className="space-y-1.5">
+                  {guideData.commonMistakes.map((mistake, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-xs text-slate-800 leading-relaxed [&>div>p]:m-0"
+                    >
+                      <span className="font-bold text-red-600 shrink-0">•</span>
+                      <div>
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm, remarkMath]}
+                          rehypePlugins={[rehypeKatex]}
+                        >
+                          {mistake}
+                        </ReactMarkdown>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {guideData.cqStrategy && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-blue-200 bg-blue-50/40 p-4"
+              >
+                <h2 className="text-base font-black text-blue-900 mb-1.5">
+                  7. সৃজনশীল (গ ও ঘ) পূর্ণ নম্বর পাওয়ার কৌশল
+                </h2>
+                <div className="text-xs text-slate-800 leading-relaxed [&>p]:m-0">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                  >
+                    {guideData.cqStrategy}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            )}
+
+            {guideData.mcqTricks?.length > 0 && (
+              <div
+                data-pdf-block="true"
+                className="rounded-xl border border-amber-200 bg-amber-50/40 p-4"
+              >
+                <h2 className="text-base font-black text-amber-900 mb-2">
+                  8. বহুনির্বাচনি (MCQ) শর্টকাট টিপস ও সতর্কতা
+                </h2>
+                <ul className="space-y-1.5">
+                  {guideData.mcqTricks.map((tip, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2 text-xs text-slate-800 leading-relaxed [&>div>p]:m-0"
+                    >
+                      <span className="font-bold text-amber-700 shrink-0">★</span>
+                      <div>
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm, remarkMath]}
+                          rehypePlugins={[rehypeKatex]}
+                        >
+                          {tip}
+                        </ReactMarkdown>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

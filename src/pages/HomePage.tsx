@@ -229,7 +229,7 @@ const officialBoards = [
 const testimonials = [
   {
     name: "তাহসিন আহমেদ",
-    role: "এসএসসি 2025 পরীক্ষার্থী (বিজ্ঞান বিভাগ)",
+    role: "এসএসসি পরীক্ষার্থী (বিজ্ঞান বিভাগ)",
     institution: "ঢাকা রেসিডেন্সিয়াল মডেল কলেজ",
     quote:
       "বিগত 7 বছরের বোর্ড প্রশ্নগুলো একদম পরীক্ষার হলের মতো 2-কলাম অফিসিয়াল লেআউটে পেয়েছি। বহুনির্বাচনির বোল্ড উত্তর এবং নিচে ওএমআর শিট থাকায় সময় ধরে প্র্যাকটিস করা ও A4 PDF প্রিন্ট নেওয়া দারুণ সহজ হয়েছে।",
@@ -357,7 +357,7 @@ export function HomePage() {
               {/* Announcement Block 1 */}
               <span className="inline-flex items-center gap-6 pr-6">
                 <span>
-                  📢 <strong className="text-white font-bold">মাধ্যমিক স্কুল সার্টিফিকেট (এসএসসি) পরীক্ষা 2025–26:</strong> সকল শিক্ষা বোর্ডের বিগত 7 বছরের আসল প্রশ্নব্যাংক ও নির্ভুল টেস্ট পেপার সম্পূর্ণ বিনামূল্যে উন্মুক্ত করা হয়েছে।
+                  📢 <strong className="text-white font-bold">মাধ্যমিক স্কুল সার্টিফিকেট (এসএসসি) পরীক্ষা 2026–27:</strong> সকল শিক্ষা বোর্ডের বিগত 7 বছরের আসল প্রশ্নব্যাংক ও নির্ভুল টেস্ট পেপার সম্পূর্ণ বিনামূল্যে উন্মুক্ত করা হয়েছে।
                 </span>
                 <span className="text-slate-600">•</span>
                 <span>
@@ -372,7 +372,7 @@ export function HomePage() {
               {/* Announcement Block 2 (Duplicate for seamless infinite scroll) */}
               <span className="inline-flex items-center gap-6 pr-6" aria-hidden="true">
                 <span>
-                  📢 <strong className="text-white font-bold">মাধ্যমিক স্কুল সার্টিফিকেট (এসএসসি) পরীক্ষা 2025–26:</strong> সকল শিক্ষা বোর্ডের বিগত 7 বছরের আসল প্রশ্নব্যাংক ও নির্ভুল টেস্ট পেপার সম্পূর্ণ বিনামূল্যে উন্মুক্ত করা হয়েছে।
+                  📢 <strong className="text-white font-bold">মাধ্যমিক স্কুল সার্টিফিকেট (এসএসসি) পরীক্ষা 2026–27:</strong> সকল শিক্ষা বোর্ডের বিগত 7 বছরের আসল প্রশ্নব্যাংক ও নির্ভুল টেস্ট পেপার সম্পূর্ণ বিনামূল্যে উন্মুক্ত করা হয়েছে।
                 </span>
                 <span className="text-slate-600">•</span>
                 <span>
@@ -425,7 +425,7 @@ export function HomePage() {
         </AnimatePresence>
 
         {/* Foreground Content Container with Unclipped Bengali Typography */}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-20 lg:py-24 w-full">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 pb-18 sm:py-20 lg:py-24 w-full">
           <div className="max-w-3xl font-bn">
             {/* Official Badge Pill with generous line-height */}
             <motion.div
@@ -515,14 +515,14 @@ export function HomePage() {
             </motion.div>
 
             {/* Trust Pills under Buttons */}
-            <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-semibold text-slate-300">
+            <div className="mt-5 sm:mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-2 sm:gap-3 text-[11px] sm:text-xs font-semibold text-slate-200">
               {currentHero.metaPills.map((pill, pIdx) => (
                 <div
                   key={pIdx}
-                  className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2.5 sm:px-3 py-1 rounded-full backdrop-blur-xs"
+                  className="inline-flex items-center justify-center gap-1.5 bg-white/10 border border-white/15 px-3 py-1.5 rounded-full backdrop-blur-xs shadow-xs"
                 >
-                  <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-400 shrink-0" />
-                  <span>{pill}</span>
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  <span className="whitespace-nowrap">{pill}</span>
                 </div>
               ))}
             </div>
@@ -580,24 +580,24 @@ export function HomePage() {
       </section>
 
       {/* QUICK STATS & DIRECTORY HIGHLIGHT STRIP */}
-      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-6 font-bn">
+      <section className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 py-5 sm:py-6 font-bn">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div className="p-3 border-r border-slate-200 dark:border-slate-800 last:border-r-0">
-              <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">10টি</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5">শিক্ষা বোর্ড প্রশ্নব্যাংক</div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 text-center">
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent md:border-r md:border-slate-200 md:dark:border-slate-800 flex flex-col items-center justify-center">
+              <div className="text-xl sm:text-3xl font-black text-slate-950 dark:text-white">10টি</div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5 leading-snug">শিক্ষা বোর্ড প্রশ্নব্যাংক</div>
             </div>
-            <div className="p-3 border-r border-slate-200 dark:border-slate-800 last:border-r-0">
-              <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400">7 বছর</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5">আসল প্রশ্ন (2018–2024)</div>
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent md:border-r md:border-slate-200 md:dark:border-slate-800 flex flex-col items-center justify-center">
+              <div className="text-xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400">7 বছর</div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5 leading-snug">আসল প্রশ্ন (2018–2024)</div>
             </div>
-            <div className="p-3 border-r border-slate-200 dark:border-slate-800 last:border-r-0">
-              <div className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white">100%</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5">এনসিটিবি কারিকুলাম মানসম্মত</div>
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent md:border-r md:border-slate-200 md:dark:border-slate-800 flex flex-col items-center justify-center">
+              <div className="text-xl sm:text-3xl font-black text-slate-950 dark:text-white">100%</div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5 leading-snug">এনসিটিবি কারিকুলাম মানসম্মত</div>
             </div>
-            <div className="p-3">
-              <div className="text-2xl sm:text-3xl font-black text-primary-600 dark:text-primary-400">0 টাকা</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5">সম্পূর্ণ জাতীয় ডিজিটাল সেবা</div>
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 md:rounded-none md:border-0 md:bg-transparent flex flex-col items-center justify-center">
+              <div className="text-xl sm:text-3xl font-black text-primary-600 dark:text-primary-400">0 টাকা</div>
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-semibold mt-0.5 leading-snug">সম্পূর্ণ জাতীয় ডিজিটাল সেবা</div>
             </div>
           </div>
         </div>

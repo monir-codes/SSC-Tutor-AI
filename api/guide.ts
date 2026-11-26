@@ -1,5 +1,57 @@
 import { GoogleGenAI } from "@google/genai";
 
+function safeParseGuideJson(raw: string, subject: string, chapter: string) {
+  if (!raw || typeof raw !== "string") {
+    throw new Error("Empty model response");
+  }
+
+  let cleaned = raw.trim();
+
+  // Strip optional markdown code fences
+  if (cleaned.startsWith("```")) {
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  }
+
+  // Extract outermost JSON object if surrounded by extra text
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  }
+
+  let parsed: any = null;
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    // Repair unescaped LaTeX backslashes (e.g. \frac, \alpha, \propto) inside JSON strings
+    const repaired = cleaned.replace(
+      /\\(?!["\\/bfnrtu]|u[0-9a-fA-F]{4})/g,
+      "\\\\"
+    );
+    parsed = JSON.parse(repaired);
+  }
+
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Invalid guide JSON structure");
+  }
+
+  // Normalize arrays & required strings so UI never breaks
+  return {
+    chapterTitle: String(parsed.chapterTitle || chapter),
+    subjectName: String(parsed.subjectName || subject),
+    vviTopics: Array.isArray(parsed.vviTopics) ? parsed.vviTopics : [],
+    overview: String(parsed.overview || ""),
+    keyPoints: Array.isArray(parsed.keyPoints) ? parsed.keyPoints : [],
+    formulasOrRules: Array.isArray(parsed.formulasOrRules) ? parsed.formulasOrRules : [],
+    commonMistakes: Array.isArray(parsed.commonMistakes) ? parsed.commonMistakes : [],
+    knowledgeQuestions: Array.isArray(parsed.knowledgeQuestions) ? parsed.knowledgeQuestions : [],
+    comprehensionQuestions: Array.isArray(parsed.comprehensionQuestions) ? parsed.comprehensionQuestions : [],
+    cqStrategy: String(parsed.cqStrategy || ""),
+    mcqTricks: Array.isArray(parsed.mcqTricks) ? parsed.mcqTricks : [],
+    practiceMcqs: Array.isArray(parsed.practiceMcqs) ? parsed.practiceMcqs : [],
+  };
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -7,9 +59,13 @@ export default async function handler(req: any, res: any) {
 
   const envKeys = process.env.GEMINI_API_KEYS
     ? process.env.GEMINI_API_KEYS.split(",").map((k) => k.trim()).filter(Boolean)
+    : process.env.GEMINI_API_KEY
+    ? [process.env.GEMINI_API_KEY.trim()]
     : [];
 
-  if (envKeys.length === 0) {
+  const groqKey = process.env.GROQ_API_KEY?.trim() || "";
+
+  if (envKeys.length === 0 && !groqKey) {
     return res.status(500).json({ error: "GEMINI_API_KEYS is missing." });
   }
 
@@ -28,7 +84,7 @@ Chapter: ${chapter}
 CRITICAL QUALITY & EXAM-GUARANTEE RULES:
 1. Language: Clear, warm, effortless conversational Bengali (সহজ বাংলা). Keep every point crystal-clear and easy to memorize ("ঠাডা মুখস্থ করার মতো সহজ ও স্পষ্ট").
 2. Authentic NCTB Alignment: 100% aligned with the Bangladesh NCTB syllabus & SSC Board Exam patterns (Dhaka, Rajshahi, Chattogram, Cumilla, Jashore, Sylhet, Barishal, Dinajpur, Mymensingh).
-3. Math & Science: Use LaTeX inline \`$...$\` for formulas, symbols, and equations (e.g., \`$F = ma$\`, \`$H_2SO_4$\`).
+3. Math & Science: Use LaTeX inline \`$...$\` for formulas, symbols, and equations (e.g., \`$F = ma$\`, \`$H_2SO_4$\`). Properly double-escape ALL backslashes in JSON strings (like \`\\\\frac{1}{2}\`).
 4. NUMERAL RULE: ALWAYS use standard English/Arabic numerals (1, 2, 3, 2024, 25) for all numbers, marks, and years. NEVER use Bengali digits (০, ১, ২, ৩).
 5. Return ONLY a raw valid JSON object matching this exact schema:
 
@@ -94,45 +150,70 @@ Generate:
 - 3 \`mcqTricks\`
 - 8 \`practiceMcqs\` following authentic Bangladesh SSC Board MCQ types (include 2-3 বহুপদী সমাপ্তিসূচক i, ii, iii questions and 5-6 direct conceptual/math MCQs). VERIFY all math & facts and ensure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!`;
 
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
   let lastError: any = null;
 
-  for (let i = 0; i < envKeys.length; i++) {
-    try {
-      const ai = new GoogleGenAI({
-        apiKey: envKeys[i],
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-      });
+  // Rotate across all keys and model tiers before giving up (never prematurely break)
+  for (const modelName of models) {
+    for (let i = 0; i < envKeys.length; i++) {
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: envKeys[i],
+          httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+        });
 
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.25,
-        },
-      });
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0.25,
+          },
+        });
 
-      const parsed = JSON.parse(response.text || "{}");
-      return res.json(parsed);
-    } catch (error: any) {
-      lastError = error;
-      const msg = error?.message || "";
-      if (
-        error?.status === 429 ||
-        msg.includes("429") ||
-        msg.includes("GenerateRequestsPerDay") ||
-        msg.includes("limit: 20")
-      ) {
-        console.warn(`Guide API key ${i + 1} exhausted, rotating...`);
-        continue;
+        const parsed = safeParseGuideJson(response.text || "", subject, chapter);
+        if (!parsed.overview && parsed.keyPoints.length === 0 && parsed.knowledgeQuestions.length === 0) {
+          throw new Error("Incomplete guide payload from Gemini");
+        }
+        return res.status(200).json(parsed);
+      } catch (error: any) {
+        lastError = error;
+        console.warn(`Guide attempt failed (${modelName}, key ${i + 1}):`, error?.message || error);
       }
-      break;
     }
   }
 
-  console.error("Guide generation failed:", lastError);
-  if (lastError?.status === 429 || (lastError?.message || "").includes("429")) {
-    return res.status(429).json({ error: "Rate limit exceeded. Please wait a moment." });
+  // Optional Groq JSON fallback if configured
+  if (groqKey) {
+    try {
+      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${groqKey}`,
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          messages: [{ role: "user", content: prompt }],
+          response_format: { type: "json_object" },
+          temperature: 0.25,
+        }),
+      });
+      if (groqRes.ok) {
+        const groqData = await groqRes.json();
+        const content = groqData?.choices?.[0]?.message?.content || "";
+        const parsed = safeParseGuideJson(content, subject, chapter);
+        return res.status(200).json(parsed);
+      }
+    } catch (groqErr) {
+      lastError = groqErr;
+      console.warn("Groq guide fallback failed:", groqErr);
+    }
   }
-  return res.status(500).json({ error: "Failed to generate chapter study guide." });
+
+  console.error("Guide generation exhausted all attempts:", lastError);
+  if (lastError?.status === 429 || (lastError?.message || "").includes("429")) {
+    return res.status(429).json({ error: "Rate limit exceeded. Retrying shortly..." });
+  }
+  return res.status(503).json({ error: "Guide server busy, retrying..." });
 }

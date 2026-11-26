@@ -114,17 +114,16 @@ export function SubjectsPage() {
             যেকোনো বিষয় নির্বাচন করলে সেই বইয়ের প্রতিটি অধ্যায়ের সহজ গাইড নোট, সূত্র, বোর্ড প্রশ্নোত্তর ও প্রিন্ট/PDF কপি পেয়ে যাবে।
           </p>
 
-          {/* Official NCTB Portal Reference Pill */}
+          {/* Official NCTB Textbooks Library Button */}
           <div className="mt-4 flex justify-center">
-            <a
-              href="https://nctb.gov.bd"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline bg-white dark:bg-slate-950 px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-800 shadow-xs"
+            <Link
+              to="/textbooks"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 bg-white dark:bg-slate-950 px-4 py-2 rounded-full border border-emerald-200 dark:border-emerald-800 shadow-xs transition-colors"
             >
-              <span>সরকারি মূল NCTB পাঠ্যবই পোর্টাল</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>নবম-দশম আপডেটেড মূল বোর্ড বই (2026 PDF)</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
 

@@ -34,6 +34,13 @@
   </url>
 
   <url>
+    <loc>https://ssc-tutor-ai.vercel.app/textbooks</loc>
+    <lastmod>2026-11-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.92</priority>
+  </url>
+
+  <url>
     <loc>https://ssc-tutor-ai.vercel.app/practice</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>

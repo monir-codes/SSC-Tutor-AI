@@ -42,6 +42,7 @@ const ModelTestsPage = lazy(() => import("./pages/ModelTestsPage").then(module =
 const ContactPage = lazy(() => import("./pages/ContactPage").then(module => ({ default: module.ContactPage })));
 const ProgressPage = lazy(() => import("./pages/ProgressPage").then(module => ({ default: module.ProgressPage })));
 const BookmarksPage = lazy(() => import("./pages/BookmarksPage").then(module => ({ default: module.BookmarksPage })));
+const TextbooksPage = lazy(() => import("./pages/TextbooksPage").then(module => ({ default: module.TextbooksPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then(module => ({ default: module.NotFoundPage })));
 
 const PageLoader = () => (
@@ -97,6 +98,35 @@ function AnalyticsTracker() {
   return null;
 }
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+
+    if (hash) {
+      const target = document.getElementById(hash.replace("#", ""));
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+    const ensureTopTimer = setTimeout(() => {
+      if (window.scrollY > 10) {
+        window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      }
+    }, 360);
+
+    return () => clearTimeout(ensureTopTimer);
+  }, [pathname, hash]);
+
+  return null;
+}
+
 export default function App() {
   const location = useLocation();
 
@@ -126,11 +156,19 @@ export default function App() {
     <ThemeProvider>
       <div className={location.pathname === '/tutor' ? "flex h-[100dvh] max-h-[100dvh] overflow-hidden flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-300" : "flex min-h-[100dvh] flex-col bg-slate-50 dark:bg-slate-900 transition-colors duration-300"}>
         <Toaster position="bottom-center" />
+        <ScrollToTop />
         <AnalyticsTracker />
         <Navbar />
         <main className={location.pathname === '/tutor' ? "flex-1 min-h-0 relative overflow-hidden flex flex-col" : "flex-1 relative"}>
           <ErrorBoundary FallbackComponent={ErrorFallback}>
-            <AnimatePresence mode="wait">
+            <AnimatePresence
+              mode="wait"
+              onExitComplete={() => {
+                if (!location.hash) {
+                  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+                }
+              }}
+            >
               <motion.div
                 key={location.pathname}
                 initial={{ opacity: 0, y: 15 }}
@@ -144,6 +182,7 @@ export default function App() {
                     <Route path="/" element={<HomePage />} />
                     <Route path="/subjects" element={<SubjectsPage />} />
                     <Route path="/subjects/:subjectId" element={<SubjectPage />} />
+                    <Route path="/textbooks" element={<TextbooksPage />} />
                     <Route path="/tutor" element={<AiTutorPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/practice" element={<PracticePage />} />

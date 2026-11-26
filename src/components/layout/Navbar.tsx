@@ -135,7 +135,7 @@ export function Navbar() {
           <div className="flex items-center space-x-2 text-slate-400 shrink-0 text-[10px] sm:text-[11px] whitespace-nowrap">
             <span className="hidden md:inline">10টি শিক্ষা বোর্ড</span>
             <span className="hidden md:inline">•</span>
-            <span className="hidden sm:inline">শিক্ষাবর্ষ: 2025–26</span>
+            <span className="hidden sm:inline">শিক্ষাবর্ষ: 2026–27</span>
             <span className="hidden sm:inline">•</span>
             <span className="text-emerald-400 font-bold">সার্ভার সচল 🟢</span>
           </div>
@@ -284,6 +284,23 @@ export function Navbar() {
               <span>টেস্ট পেপার ও পরীক্ষা</span>
               <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] px-1.5 py-0.2 rounded font-extrabold border border-emerald-300 dark:border-emerald-800">
                 PDF
+              </span>
+            </Link>
+
+            {/* NCTB Updated Board Textbooks */}
+            <Link
+              to="/textbooks"
+              className={cn(
+                "text-sm font-bold transition-all py-2 px-3 rounded-xl flex items-center gap-1.5",
+                location.pathname.startsWith("/textbooks")
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/50"
+                  : "text-slate-700 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100/70 dark:hover:bg-slate-900"
+              )}
+            >
+              <BookOpen className="h-4 w-4 text-emerald-600" />
+              <span>মূল বই</span>
+              <span className="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[10px] px-1.5 py-0.2 rounded font-extrabold border border-amber-300 dark:border-amber-800">
+                2026
               </span>
             </Link>
 
@@ -477,6 +494,19 @@ export function Navbar() {
                     </div>
                   )}
                 </div>
+
+                <Link
+                  to="/textbooks"
+                  className="flex items-center justify-between p-3.5 rounded-xl font-bold bg-amber-50/80 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
+                >
+                  <span className="flex items-center gap-2">
+                    <BookMarked className="h-4 w-4 text-amber-600" />
+                    <span>নবম-দশম মূল বোর্ড বই</span>
+                  </span>
+                  <span className="bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 text-[10px] px-2 py-0.5 rounded font-extrabold">
+                    2026 PDF
+                  </span>
+                </Link>
 
                 <Link
                   to="/progress"
