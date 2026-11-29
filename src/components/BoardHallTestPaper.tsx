@@ -32,7 +32,7 @@ export function BoardHallTestPaper({
   paper,
   onStartOnlineExam,
   brandName = "SSC TUTOR AI",
-  websiteUrl = "ssc-tutor-ai.vercel.app",
+  websiteUrl = "ssctutorai.vercel.app",
 }: BoardHallTestPaperProps) {
   const [solvedMode, setSolvedMode] = useState<boolean>(true);
   const [showModelSolutions, setShowModelSolutions] = useState<boolean>(true);

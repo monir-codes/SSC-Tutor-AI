@@ -6,49 +6,49 @@
 
   <!-- Primary Hub Pages -->
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/</loc>
+    <loc>https://ssctutorai.vercel.app/</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/model-tests</loc>
+    <loc>https://ssctutorai.vercel.app/model-tests</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/tutor</loc>
+    <loc>https://ssctutorai.vercel.app/tutor</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects</loc>
+    <loc>https://ssctutorai.vercel.app/subjects</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/textbooks</loc>
+    <loc>https://ssctutorai.vercel.app/textbooks</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.92</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/practice</loc>
+    <loc>https://ssctutorai.vercel.app/practice</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/progress</loc>
+    <loc>https://ssctutorai.vercel.app/progress</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -56,56 +56,56 @@
 
   <!-- Science Group Subjects -->
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/physics</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/physics</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/chemistry</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/chemistry</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/higher-math</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/higher-math</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/math</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/math</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/biology</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/biology</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/ict</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/ict</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/bangla</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/bangla</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/english</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/english</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
@@ -113,35 +113,35 @@
 
   <!-- Humanities Group Subjects -->
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/history</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/history</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/geography</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/geography</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/civics</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/civics</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/economics</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/economics</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/religion</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/religion</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -149,21 +149,21 @@
 
   <!-- Commerce Group Subjects -->
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/accounting</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/accounting</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/finance</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/finance</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/subjects/entrepreneurship</loc>
+    <loc>https://ssctutorai.vercel.app/subjects/entrepreneurship</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
@@ -171,21 +171,21 @@
 
   <!-- Information & Utility Pages -->
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/bookmarks</loc>
+    <loc>https://ssctutorai.vercel.app/bookmarks</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/about</loc>
+    <loc>https://ssctutorai.vercel.app/about</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
 
   <url>
-    <loc>https://ssc-tutor-ai.vercel.app/contact</loc>
+    <loc>https://ssctutorai.vercel.app/contact</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.65</priority>

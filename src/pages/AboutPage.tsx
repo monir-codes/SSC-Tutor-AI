@@ -35,7 +35,7 @@ export function AboutPage() {
           "@context": "https://schema.org",
           "@type": "AboutPage",
           name: "About SSC Tutor AI",
-          url: "https://ssc-tutor-ai.vercel.app/about",
+          url: "https://ssctutorai.vercel.app/about",
           description: "Learn about the mission, vision, and creator behind SSC Tutor AI.",
           mainEntity: {
             "@type": "Person",

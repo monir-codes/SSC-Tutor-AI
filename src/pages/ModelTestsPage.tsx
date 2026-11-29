@@ -164,7 +164,7 @@ export function ModelTestsPage() {
         ],
         questions: formattedQuestions,
         creativeQuestions: receivedCqs,
-        watermarkText: "SSC TUTOR AI • ssc-tutor-ai.vercel.app",
+        watermarkText: "SSC TUTOR AI • ssctutorai.vercel.app",
       };
 
       setTestPaper(fullPaperData);
@@ -202,7 +202,7 @@ export function ModelTestsPage() {
         ],
         questions: formattedQuestions,
         creativeQuestions: formattedCqs,
-        watermarkText: "SSC TUTOR AI • ssc-tutor-ai.vercel.app",
+        watermarkText: "SSC TUTOR AI • ssctutorai.vercel.app",
       };
 
       setTestPaper(fallbackPaper);
@@ -306,7 +306,7 @@ export function ModelTestsPage() {
           "@context": "https://schema.org",
           "@type": "WebApplication",
           name: "SSC Official Board Test Paper & Exam Simulator",
-          url: "https://ssc-tutor-ai.vercel.app/model-tests",
+          url: "https://ssctutorai.vercel.app/model-tests",
           description: "Download official SSC board exam test papers in authentic hall layout with past board citations and PDF download.",
           applicationCategory: "EducationalApplication",
           operatingSystem: "All",

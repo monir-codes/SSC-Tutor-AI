@@ -640,7 +640,7 @@ export function SubjectPage() {
 
       const controller = new AbortController();
       guideAbortRef.current = controller;
-      const timeoutId = setTimeout(() => controller.abort(), 24000);
+      const timeoutId = setTimeout(() => controller.abort(), 45000);
 
       try {
         const response = await fetch("/api/guide", {
@@ -902,7 +902,7 @@ export function SubjectPage() {
 
         pdf.setFont("helvetica", "normal");
         pdf.setTextColor(100, 116, 139);
-        pdf.text("ssc-tutor-ai.vercel.app", pageWidth - marginX, 9.2, { align: "right" });
+        pdf.text("ssctutorai.vercel.app", pageWidth - marginX, 9.2, { align: "right" });
 
         // Running Footer Bar + Website Watermark
         pdf.setDrawColor(226, 232, 240);
@@ -911,7 +911,7 @@ export function SubjectPage() {
         pdf.setFont("helvetica", "bold");
         pdf.setFontSize(8);
         pdf.setTextColor(100, 116, 139);
-        pdf.text("SSC TUTOR AI  •  https://ssc-tutor-ai.vercel.app", marginX, pageHeight - 7);
+        pdf.text("SSC TUTOR AI  •  https://ssctutorai.vercel.app", marginX, pageHeight - 7);
         pdf.text(`Page ${p} of ${totalPages}`, pageWidth - marginX, pageHeight - 7, { align: "right" });
       }
 
@@ -975,9 +975,9 @@ export function SubjectPage() {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: "https://ssc-tutor-ai.vercel.app/" },
-        { "@type": "ListItem", position: 2, name: "Subjects", item: "https://ssc-tutor-ai.vercel.app/subjects" },
-        { "@type": "ListItem", position: 3, name: subject.name, item: `https://ssc-tutor-ai.vercel.app${url}` },
+        { "@type": "ListItem", position: 1, name: "Home", item: "https://ssctutorai.vercel.app/" },
+        { "@type": "ListItem", position: 2, name: "Subjects", item: "https://ssctutorai.vercel.app/subjects" },
+        { "@type": "ListItem", position: 3, name: subject.name, item: `https://ssctutorai.vercel.app${url}` },
       ],
     },
     {
@@ -988,7 +988,7 @@ export function SubjectPage() {
       provider: {
         "@type": "EducationalOrganization",
         name: "SSC Tutor AI",
-        sameAs: "https://ssc-tutor-ai.vercel.app/",
+        sameAs: "https://ssctutorai.vercel.app/",
       },
     },
   ];
@@ -1638,7 +1638,7 @@ export function SubjectPage() {
                         </div>
 
                         <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
-                          ssc-tutor-ai.vercel.app
+                          ssctutorai.vercel.app
                         </div>
                       </div>
 
@@ -1918,7 +1918,7 @@ export function SubjectPage() {
                           <span>
                             SSC TUTOR AI • এনসিটিবি সিলেবাসভিত্তিক ফ্রি ডিজিটাল গাইড সংস্করণ
                           </span>
-                          <span className="font-mono">ssc-tutor-ai.vercel.app</span>
+                          <span className="font-mono">ssctutorai.vercel.app</span>
                         </div>
                       </div>
                     </div>
@@ -2029,7 +2029,7 @@ export function SubjectPage() {
               <div className="text-right shrink-0 border-l border-emerald-200 pl-4">
                 <div className="text-xs font-black text-emerald-800">SSC 2026–2027</div>
                 <div className="text-[10px] font-mono text-slate-500 mt-0.5">
-                  ssc-tutor-ai.vercel.app
+                  ssctutorai.vercel.app
                 </div>
               </div>
             </div>

@@ -430,7 +430,7 @@ export function AiTutorPage() {
           "@context": "https://schema.org",
           "@type": "WebApplication",
           name: "SSC AI Tutor",
-          url: "https://ssc-tutor-ai.vercel.app/tutor",
+          url: "https://ssctutorai.vercel.app/tutor",
           description:
             "AI-powered tutor for SSC students in Bangladesh, providing instant answers and explanations for all subjects.",
           applicationCategory: "EducationalApplication",

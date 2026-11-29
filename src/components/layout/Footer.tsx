@@ -51,7 +51,7 @@ export function Footer() {
               বাংলাদেশের প্রতিটি অঞ্চলের এসএসসি পরীক্ষার্থীর জন্য মানসম্মত শিক্ষা, বিগত 7 বছরের আসল বোর্ড প্রশ্ন, নির্ভুল সৃজনশীল মডেল উত্তর এবং হুবহু হলের টেস্ট পেপারের ফ্রি ডিজিটাল অধিকার নিশ্চিত করতে এই প্ল্যাটফর্মটি নির্মিত।
             </p>
             <div className="mt-3 text-xs text-slate-500 dark:text-slate-500 font-mono">
-              অফিশিয়াল পোর্টাল: https://ssc-tutor-ai.vercel.app
+              অফিশিয়াল পোর্টাল: https://ssctutorai.vercel.app
             </div>
           </div>
 

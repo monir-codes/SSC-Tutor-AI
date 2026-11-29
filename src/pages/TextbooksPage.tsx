@@ -97,13 +97,13 @@ export function TextbooksPage() {
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           name: "NCTB Class 9-10 Updated Board Textbooks (2026)",
-          url: "https://ssc-tutor-ai.vercel.app/textbooks",
+          url: "https://ssctutorai.vercel.app/textbooks",
           description:
             "Official NCTB Class 9-10 updated 2026 board textbook PDF viewer and direct downloads for Bangla and English versions.",
           publisher: {
             "@type": "EducationalOrganization",
             name: "SSC Tutor AI",
-            url: "https://ssc-tutor-ai.vercel.app",
+            url: "https://ssctutorai.vercel.app",
           },
         }}
       />
@@ -391,7 +391,7 @@ export function TextbooksPage() {
               <span>
                 সূত্র: জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) অফিশিয়াল আর্কাইভ • 2026 শিক্ষাবর্ষ
               </span>
-              <span className="font-mono">SSC TUTOR AI • ssc-tutor-ai.vercel.app</span>
+              <span className="font-mono">SSC TUTOR AI • ssctutorai.vercel.app</span>
             </div>
           </section>
         </div>

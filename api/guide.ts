@@ -162,12 +162,15 @@ Generate:
           httpOptions: { headers: { "User-Agent": "aistudio-build" } },
         });
 
+        const isGemini25 = modelName.includes("2.5");
         const response = await ai.models.generateContent({
           model: modelName,
           contents: prompt,
           config: {
             responseMimeType: "application/json",
             temperature: 0.25,
+            abortSignal: AbortSignal.timeout(18000),
+            ...(isGemini25 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         });
 

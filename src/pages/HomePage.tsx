@@ -882,7 +882,7 @@ export function HomePage() {
               </div>
               <h3 className="font-bold text-lg text-white mb-2">4. অফিশিয়াল A4 PDF এক্সপোর্ট</h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                ssc-tutor-ai.vercel.app জলছাপযুক্ত অফিশিয়াল A4 সাইজের মাল্টি-পেজ PDF এক ক্লিকে ডাউনলোড ও প্রিন্ট।
+                ssctutorai.vercel.app জলছাপযুক্ত অফিশিয়াল A4 সাইজের মাল্টি-পেজ PDF এক ক্লিকে ডাউনলোড ও প্রিন্ট।
               </p>
             </div>
           </div>

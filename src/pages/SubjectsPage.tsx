@@ -96,7 +96,7 @@ export function SubjectsPage() {
           "@context": "https://schema.org",
           "@type": "CollectionPage",
           name: "SSC Subjects Digital Study Guides",
-          url: "https://ssc-tutor-ai.vercel.app/subjects",
+          url: "https://ssctutorai.vercel.app/subjects",
           description: "Comprehensive SSC chapter-wise study guides, formulas, and board exam notes for Bangladesh NCTB curriculum.",
         }}
       />

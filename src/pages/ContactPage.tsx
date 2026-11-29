@@ -36,7 +36,7 @@ export function ContactPage() {
             "@context": "https://schema.org",
             "@type": "ContactPage",
             name: "Contact SSC Tutor AI",
-            url: "https://ssc-tutor-ai.vercel.app/contact",
+            url: "https://ssctutorai.vercel.app/contact",
             description: "Contact support for SSC Tutor AI."
           },
           {

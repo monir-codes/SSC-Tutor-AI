@@ -189,7 +189,7 @@ export function PracticePage() {
           "@context": "https://schema.org",
           "@type": "WebApplication",
           name: "SSC Practice Center",
-          url: "https://ssc-tutor-ai.vercel.app/practice",
+          url: "https://ssctutorai.vercel.app/practice",
           description: "Custom practice questions and quizzes for SSC students.",
           applicationCategory: "EducationalApplication"
         }}

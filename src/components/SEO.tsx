@@ -19,11 +19,11 @@ export function SEO({
   name = "SSC Tutor AI", 
   href = "",
   keywords,
-  image = "https://ssc-tutor-ai.vercel.app/og-image.png",
+  image = "https://ssctutorai.vercel.app/og-image.png",
   noIndex = false,
   jsonLd
 }: SEOProps) {
-  const url = `https://ssc-tutor-ai.vercel.app${href}`;
+  const url = `https://ssctutorai.vercel.app${href}`;
   
   const highIntentKeywords = [
     "SSC Tutor AI",
@@ -55,6 +55,9 @@ export function SEO({
     "মাদ্রাসা বোর্ড দাখিল",
     "NCTB SSC Suggestion 2026",
     "NCTB SSC Guide Book PDF",
+    "নবম-দশম শ্রেণির মূল বই ২০২৬ PDF",
+    "NCTB Class 9 10 Textbooks 2026 PDF",
+    "এসএসসি মূল বোর্ড বই ডাউনলোড",
     "SSC Test Paper PDF download",
     "SSC 2026 2027 Suggestion PDF",
     "SSC Board Question Solution",
@@ -80,9 +83,9 @@ export function SEO({
       "@type": "EducationalOrganization",
       "name": "SSC Tutor AI",
       "alternateName": ["মাধ্যমিক শিক্ষা এআই টিউটর", "Bangladesh SSC Digital Academy"],
-      "url": "https://ssc-tutor-ai.vercel.app",
-      "logo": "https://ssc-tutor-ai.vercel.app/favicon.svg",
-      "image": "https://ssc-tutor-ai.vercel.app/og-image.png",
+      "url": "https://ssctutorai.vercel.app",
+      "logo": "https://ssctutorai.vercel.app/favicon.svg",
+      "image": "https://ssctutorai.vercel.app/og-image.png",
       "description": "বাংলাদেশের ১০টি শিক্ষা বোর্ডের অধ্যায়ভিত্তিক ডিজিটাল গাইড বই, বিগত বছরের বোর্ড টেস্ট পেপার ও সৃজনশীল-বহুনির্বাচনি প্রশ্নব্যাংক, মাস্টারি পরীক্ষা এবং ২৪/৭ ফ্রি এআই শিক্ষক।",
       "inLanguage": ["bn", "en"],
       "sameAs": [
@@ -103,12 +106,12 @@ export function SEO({
       "@context": "https://schema.org",
       "@type": "WebSite",
       "name": "SSC Tutor AI",
-      "url": "https://ssc-tutor-ai.vercel.app",
+      "url": "https://ssctutorai.vercel.app",
       "potentialAction": {
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": "https://ssc-tutor-ai.vercel.app/subjects?search={search_term_string}"
+          "urlTemplate": "https://ssctutorai.vercel.app/subjects?search={search_term_string}"
         },
         "query-input": "required name=search_term_string"
       }
