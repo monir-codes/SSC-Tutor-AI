@@ -150,27 +150,26 @@ Generate:
 - 3 \`mcqTricks\`
 - 8 \`practiceMcqs\` following authentic Bangladesh SSC Board MCQ types (include 2-3 বহুপদী সমাপ্তিসূচক i, ii, iii questions and 5-6 direct conceptual/math MCQs). VERIFY all math & facts and ensure \`correctAnswer\` matches one of the 4 \`options\` character-for-character!`;
 
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
   let lastError: any = null;
+  const startOffset = envKeys.length > 0 ? Math.floor(Math.random() * envKeys.length) : 0;
 
-  // Rotate across all keys and model tiers before giving up (never prematurely break)
+  // Rotate across all keys (randomized start so exhausted keys aren't always hit first) and model tiers
   for (const modelName of models) {
-    for (let i = 0; i < envKeys.length; i++) {
+    for (let step = 0; step < envKeys.length; step++) {
+      const keyIdx = (startOffset + step) % envKeys.length;
       try {
         const ai = new GoogleGenAI({
-          apiKey: envKeys[i],
+          apiKey: envKeys[keyIdx],
           httpOptions: { headers: { "User-Agent": "aistudio-build" } },
         });
 
-        const isGemini25 = modelName.includes("2.5");
         const response = await ai.models.generateContent({
           model: modelName,
           contents: prompt,
           config: {
             responseMimeType: "application/json",
             temperature: 0.25,
-            abortSignal: AbortSignal.timeout(18000),
-            ...(isGemini25 ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         });
 
@@ -181,7 +180,7 @@ Generate:
         return res.status(200).json(parsed);
       } catch (error: any) {
         lastError = error;
-        console.warn(`Guide attempt failed (${modelName}, key ${i + 1}):`, error?.message || error);
+        console.warn(`Guide attempt failed (${modelName}, key ${keyIdx + 1}):`, error?.message || error);
       }
     }
   }
