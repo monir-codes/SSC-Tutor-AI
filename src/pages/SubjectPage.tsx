@@ -640,7 +640,7 @@ export function SubjectPage() {
 
       const controller = new AbortController();
       guideAbortRef.current = controller;
-      const timeoutId = setTimeout(() => controller.abort(), 45000);
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
 
       try {
         const response = await fetch("/api/guide", {
